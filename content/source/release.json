@@ -1,0 +1,4 @@
+{
+  "$comment": "配信の属性。安全に関わる修正（緊急検知・定型文の差し替え）を含むときは safetyUpdate を true にする（仕様11.3：次回起動を待たずに適用を促す）。",
+  "safetyUpdate": false
+}

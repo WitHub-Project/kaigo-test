@@ -13,5 +13,12 @@
     "test": "vitest run --passWithNoTests",
     "fetch-models": "tsx src/fetch-models.ts",
     "build-content": "tsx src/build-content.ts"
+  },
+  "dependencies": {
+    "@yorisoi/content-rules": "workspace:*",
+    "@yorisoi/content-schema": "workspace:*",
+    "@yorisoi/shared": "workspace:*",
+    "exceljs": "^4.4.0",
+    "zod": "^4.6.7"
   }
 }

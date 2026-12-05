@@ -1,2 +1,178 @@
-// P2-02 以降で実装する。いまはパイプラインの確認用。
-console.log('content build: 未実装（P2で実装）');
+/**
+ * 一覧xlsx → 検査済みのコンテンツJSON（P2-02〜P2-05、P2-14、P2-15）
+ * 使い方: pnpm content:build   （CONTENT_CHANNEL=production で承認済みの文だけにする）
+ */
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { ContentBundleSchema, type ContentBundle, type NonverbalSign, type QuickButton } from '@yorisoi/content-schema';
+import { lintUtteranceText } from '@yorisoi/content-rules';
+import { readWorkbook } from './xlsx';
+import {
+  IssueLog,
+  checkReferences,
+  parseAdvices,
+  parseBehaviors,
+  parseCategories,
+  parseConsultDict,
+  parseEmotions,
+  parseScenes,
+  parseTemplates,
+  parseUtteranceDict,
+  type ConditionMapEntry,
+  type TemplateEdit,
+} from './parse';
+import { coverageReport, reviewReport } from './report';
+
+const ROOT = resolve(import.meta.dirname, '../../..');
+const SRC = resolve(ROOT, 'content/source');
+const OUT = resolve(ROOT, 'content/build');
+const PUBLIC = resolve(ROOT, 'apps/web/public/content');
+
+const readJson = <T>(name: string): T => JSON.parse(readFileSync(resolve(SRC, name), 'utf8')) as T;
+const omitComment = <T extends object>(o: T): T => {
+  const c = { ...o } as Record<string, unknown>;
+  delete c.$comment;
+  return c as T;
+};
+
+export async function buildContent(channel: 'demo' | 'production'): Promise<{ bundle: ContentBundle; log: IssueLog }> {
+  const log = new IssueLog();
+  const wb = await readWorkbook(resolve(SRC, 'initial-list.xlsx'));
+  const sheet = (name: string) => {
+    const s = wb.get(name);
+    if (!s) throw new Error(`シート「${name}」がありません`);
+    return s;
+  };
+
+  const labels = readJson<{ categories: Record<string, string>; emotions: Record<string, string> }>(
+    'display-labels.json',
+  );
+  const categories = parseCategories(sheet('②発話カテゴリ'), labels.categories, log);
+  const emotions = parseEmotions(sheet('②感情'), labels.emotions, log);
+  const scenes = parseScenes(sheet('③介護場面'));
+  const behaviors = parseBehaviors(sheet('③行動'));
+  let templates = parseTemplates(
+    sheet('①定型文ライブラリ'),
+    {
+      conditionMap: omitComment(readJson<Record<string, ConditionMapEntry>>('condition-map.json')),
+      edits: omitComment(readJson<Record<string, TemplateEdit>>('template-edits.draft.json')),
+      expected: omitComment(readJson<Record<string, string[]>>('expected-utterances.draft.json')),
+      categories,
+    },
+    log,
+  );
+  const advices = parseAdvices(sheet('①ケース別アドバイス'), templates, scenes, log);
+  const utteranceDict = parseUtteranceDict(sheet('①言いかえ辞書_発話'), log);
+  const consultDict = parseConsultDict(sheet('③言いかえ辞書_状況相談'), log);
+  checkReferences(
+    { categories, emotions, scenes, behaviors, templates, advices, utteranceDict, consultDict },
+    log,
+  );
+
+  // 応対ルールの検査（P2-04・P2-05）。誤りは監修で直すまで「デモ版」でも配信しない
+  const excluded: string[] = [];
+  for (const t of templates) {
+    for (const [field, text] of [
+      ['本文', t.text],
+      ['差し込みなしの文', t.textPlain],
+    ] as const) {
+      if (!text) continue;
+      for (const f of lintUtteranceText(text)) {
+        const msg = `${t.id}（${field}）${f.message}${f.match ? `：「${f.match}」` : ''}`;
+        if (f.severity === 'error') {
+          log.error(`応対ルール ${f.rule}`, msg);
+          if (!excluded.includes(t.id)) excluded.push(t.id);
+        } else {
+          log.warn(`応対ルール ${f.rule}`, msg);
+        }
+      }
+    }
+  }
+  if (excluded.length) templates = templates.filter((t) => !excluded.includes(t.id));
+
+  if (channel === 'production') {
+    const before = templates.length;
+    templates = templates.filter((t) => t.review.approvedAt);
+    log.warn('本番配信', `未承認の定型文 ${before - templates.length} 件を除きました`);
+  }
+
+  const nonverbal = readJson<{ signs: NonverbalSign[]; quickButtons: QuickButton[] }>('nonverbal.json');
+  const draft = {
+    schemaVersion: 1 as const,
+    contentVersion: '',
+    generatedAt: '',
+    channel,
+    categories,
+    emotions,
+    scenes,
+    behaviors,
+    templates,
+    advices,
+    utteranceDict,
+    consultDict,
+    safety: omitComment(readJson<object>('safety-lexicon.json')),
+    rephrase: omitComment(readJson<object>('rephrase.json')),
+    nonverbal: nonverbal.signs,
+    quickButtons: nonverbal.quickButtons,
+    scoring: omitComment(readJson<object>('scoring.json')),
+    safetyUpdate: Boolean(readJson<{ safetyUpdate: boolean }>('release.json').safetyUpdate),
+  };
+  const hash = createHash('sha256').update(JSON.stringify(draft)).digest('hex');
+  draft.contentVersion = `c-${hash.slice(0, 12)}`;
+  draft.generatedAt = new Date().toISOString();
+
+  const parsed = ContentBundleSchema.safeParse(draft);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues.slice(0, 50)) {
+      log.error('スキーマ', `${issue.path.join('.')}: ${issue.message}`);
+    }
+    throw Object.assign(new Error('スキーマの検査に失敗しました'), { log });
+  }
+  return { bundle: parsed.data, log };
+}
+
+async function main(): Promise<void> {
+  const channel = process.env.CONTENT_CHANNEL === 'production' ? 'production' : 'demo';
+  const { bundle, log } = await buildContent(channel);
+  const json = JSON.stringify(bundle);
+  const sha256 = createHash('sha256').update(json).digest('hex');
+  mkdirSync(OUT, { recursive: true });
+  mkdirSync(PUBLIC, { recursive: true });
+  writeFileSync(resolve(OUT, 'content.json'), JSON.stringify(bundle, null, 2));
+  writeFileSync(resolve(PUBLIC, 'content.json'), json);
+  writeFileSync(
+    resolve(PUBLIC, 'content-manifest.json'),
+    JSON.stringify(
+      {
+        contentVersion: bundle.contentVersion,
+        channel: bundle.channel,
+        safetyUpdate: bundle.safetyUpdate,
+        files: [{ path: 'content.json', size: Buffer.byteLength(json), sha256 }],
+      },
+      null,
+      2,
+    ),
+  );
+  mkdirSync(resolve(ROOT, 'docs/content'), { recursive: true });
+  writeFileSync(resolve(ROOT, 'docs/content/review.md'), reviewReport(bundle, log));
+  writeFileSync(resolve(ROOT, 'docs/content/coverage.md'), coverageReport(bundle));
+
+  const warns = log.issues.filter((i) => i.severity === 'warn').length;
+  console.log(
+    `content ${bundle.contentVersion} (${channel}): 定型文${bundle.templates.length} アドバイス${bundle.advices.length} カテゴリ${bundle.categories.length} 辞書${bundle.utteranceDict.length}+${bundle.consultDict.length} / 誤り${log.errorCount} 注意${warns}`,
+  );
+  for (const i of log.issues.filter((x) => x.severity === 'error')) console.error(`ERROR ${i.where}: ${i.message}`);
+  // 応対ルールの誤りは該当の文を除いて続ける（レビュー表に載せる）。構造の誤りは失敗にする
+  const structural = log.issues.filter((i) => i.severity === 'error' && !i.where.startsWith('応対ルール'));
+  if (structural.length) process.exit(1);
+}
+
+if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}` || process.argv[1]?.endsWith('build-content.ts')) {
+  main().catch((e: unknown) => {
+    const log = (e as { log?: IssueLog }).log;
+    if (log) for (const i of log.issues) console.error(`${i.severity} ${i.where}: ${i.message}`);
+    console.error(e);
+    process.exit(1);
+  });
+}
