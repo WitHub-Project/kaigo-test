@@ -77,5 +77,13 @@ export const settingsText = {
   silenceStandard: "（標準）",
   silenceSlow: "（ゆっくり話す方に）",
   silenceShort: "（短め）",
+  profileTitle: "施設ごとの設定",
+  profileLead: "同じ施設のほかの端末を、この端末と同じ設定にできます。入るのは話の区切り・保存期間・自動ロック・クイック入力・画面の色と、施設のメモだけです。患者・利用者・記録は入りません。",
+  profileExport: "この端末の設定を書き出す",
+  profileFile: "施設の設定ファイル（.json）を読み込む",
+  profileInvalid: "このアプリの施設の設定ファイルではありません",
+  profileSummary: "施設のメモ{0}件・クイック入力{1}件を含みます。今の設定と施設のメモを上書きします。",
+  profileApply: "この設定にする",
+  profileDone: "設定を読み込みました",
   tuningExport: "声かけの選び方の調整用の記録を書き出す（発話の文字・名前・日時は含みません）",
 } as const;

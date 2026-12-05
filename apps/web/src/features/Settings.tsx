@@ -8,6 +8,7 @@ import type { Role, UserRec } from '../db/types';
 import { VaultError } from '../db/vault';
 import { detectCapabilities } from '../lib/capabilities';
 import { download } from '../lib/backup';
+import { buildProfile, parseProfile, type FacilityProfile } from '../lib/facility-profile';
 import { fmtDateTime, useLoad } from '../lib/hooks';
 import { can } from '../lib/permissions';
 import { t } from '../messages/ja';
@@ -156,6 +157,7 @@ export function Settings() {
       )}
 
       {can(user, 'facility-settings') && <FacilityNotes />}
+      {can(user, 'facility-settings') && <FacilityProfileCard />}
 
       <Card className="space-y-2">
         <h2 className="text-lg font-bold">{M.t33 /* 記録 */}</h2>
@@ -385,6 +387,68 @@ function FacilityNotes() {
 }
 
 /** 合う文がなかった記録の書き出し（5.4）：場面と日付だけで、発話の文字は含めない */
+/** 施設ごとの設定（P10-04）：同じ施設の端末を同じ設定にする。患者・利用者・記録は含めない */
+function FacilityProfileCard() {
+  const { user, settings, updateSettings } = useApp();
+  const [pending, setPending] = useState<FacilityProfile | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'alert'; text: string } | null>(null);
+  return (
+    <Card className="space-y-3">
+      <h2 className="text-lg font-bold">{M.profileTitle}</h2>
+      <p className="text-xs text-ink/75 dark:text-white/75">{M.profileLead}</p>
+      <Button
+        size="sm"
+        onClick={async () => {
+          const profile = buildProfile(settings, await store.facilityNotes.all());
+          download(new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' }), 'yorisoi-facility.json');
+          await store.audit.append(user!.id, 'export', undefined, 'facility-profile');
+        }}
+      >
+        {M.profileExport}
+      </Button>
+      <label className="block">
+        <span className="mb-1 block text-sm font-bold">{M.profileFile}</span>
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="block w-full text-sm"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            setMsg(null);
+            if (!f) return setPending(null);
+            try {
+              setPending(parseProfile(await f.text()));
+            } catch {
+              setPending(null);
+              setMsg({ tone: 'alert', text: M.profileInvalid });
+            }
+          }}
+        />
+      </label>
+      {pending && (
+        <>
+          <p className="text-sm">{fmt(M.profileSummary, pending.notes.length, pending.settings.quickButtons.length)}</p>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={async () => {
+              await updateSettings(pending.settings);
+              const now = Date.now();
+              for (const n of pending.notes) await store.facilityNotes.put({ ...n, updatedBy: user!.id, updatedAt: now });
+              await store.audit.append(user!.id, 'import', undefined, 'facility-profile');
+              setPending(null);
+              setMsg({ tone: 'ok', text: M.profileDone });
+            }}
+          >
+            {M.profileApply}
+          </Button>
+        </>
+      )}
+      {msg && <Banner tone={msg.tone}>{msg.text}</Banner>}
+    </Card>
+  );
+}
+
 function NoMatchExport() {
   const { user } = useApp();
   return (
