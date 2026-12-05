@@ -44,6 +44,8 @@ jobs:
         run: pnpm build
         env:
           BASE_PATH: /kaigo-test/
+      - name: 依存の脆弱性（high 以上で止める）
+        run: pnpm audit --prod --audit-level high
       - name: 検査（lint・型・単体テスト）
         run: pnpm lint && pnpm typecheck && pnpm test
       - name: E2E のブラウザ
