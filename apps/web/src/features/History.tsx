@@ -107,7 +107,7 @@ export function SessionDetail() {
           return (
             <li key={u.id}>
               <Card>
-                <p className="text-xs text-ink/60 dark:text-white/60">
+                <p className="text-xs text-ink/75 dark:text-white/75">
                   {fmtTime(u.at)}・{u.speaker === 'caregiver' ? '介護者' : u.method === 'quick' ? 'クイック入力' : u.method === 'assist' ? '復唱' : '本人'}
                   {u.categoryId && `・${categoryName(c, u.categoryId)}`}
                   {u.emotionId && `・${c.emotions.find((e) => e.id === u.emotionId)?.displayName ?? ''}`}
@@ -116,7 +116,7 @@ export function SessionDetail() {
                 {sel && (
                   <ul className="mt-1 text-sm">
                     {sel.shown.map((x) => (
-                      <li key={x.templateId} className={sel.usedTemplateId === x.templateId ? 'font-bold' : 'text-ink/60 dark:text-white/60'}>
+                      <li key={x.templateId} className={sel.usedTemplateId === x.templateId ? 'font-bold' : 'text-ink/75 dark:text-white/75'}>
                         {sel.usedTemplateId === x.templateId ? '✓ ' : '・'}
                         {tpl(x.templateId)}
                       </li>

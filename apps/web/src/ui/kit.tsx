@@ -71,7 +71,7 @@ export function Field({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputEle
         className="min-h-12 w-full rounded-xl border-2 border-black/15 bg-white px-3 text-base dark:border-white/20 dark:bg-[#121816]"
         {...rest}
       />
-      {hint && <span className="mt-1 block text-xs text-ink/60 dark:text-white/60">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink/75 dark:text-white/75">{hint}</span>}
     </label>
   );
 }
@@ -201,12 +201,12 @@ export function NavTile({ to, title, sub, icon }: { to: string; title: string; s
       )}
       <span>
         <span className="block text-lg font-bold">{title}</span>
-        {sub && <span className="block text-sm text-ink/60 dark:text-white/60">{sub}</span>}
+        {sub && <span className="block text-sm text-ink/75 dark:text-white/75">{sub}</span>}
       </span>
     </Link>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border-2 border-dashed border-black/10 p-6 text-center text-ink/60 dark:border-white/15 dark:text-white/60">{children}</p>;
+  return <p className="rounded-xl border-2 border-dashed border-black/10 p-6 text-center text-ink/75 dark:border-white/15 dark:text-white/75">{children}</p>;
 }

@@ -56,7 +56,7 @@ export function Cases() {
                 <Link to={`/cases/${a.id}`} className="block text-lg font-bold text-brand underline-offset-4 hover:underline dark:text-[#9fd1bf]">
                   {a.title}
                 </Link>
-                <p className="text-xs text-ink/60 dark:text-white/60">{a.categoryIds.map((id) => categoryName(c, id)).join('・')}</p>
+                <p className="text-xs text-ink/75 dark:text-white/75">{a.categoryIds.map((id) => categoryName(c, id)).join('・')}</p>
               </Card>
             ))}
           </section>
@@ -76,7 +76,7 @@ export function CaseDetail() {
       <Card>
         {a.situationExamples.length > 0 && <p className="text-sm text-ink/70 dark:text-white/70">たとえば：{a.situationExamples.slice(0, 3).join('／')}</p>}
         <AdviceBody advice={a} content={content.bundle} />
-        <p className="mt-3 text-xs text-ink/50 dark:text-white/50">出典：{a.sources.join('、') || '—'}</p>
+        <p className="mt-3 text-xs text-ink/75 dark:text-white/75">出典：{a.sources.join('、') || '—'}</p>
       </Card>
     </Page>
   );

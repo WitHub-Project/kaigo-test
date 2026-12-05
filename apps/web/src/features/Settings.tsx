@@ -83,7 +83,7 @@ export function Settings() {
           onChange={(v) => void save({ micDeviceId: v || undefined })}
           options={[{ value: '', label: '既定のマイク' }, ...mics.map((m, i) => ({ value: m.deviceId, label: m.label || `マイク ${i + 1}` }))]}
         />
-        <p className="text-xs text-ink/60 dark:text-white/60">音声は端末の中で文字にし、録音は保存しません。</p>
+        <p className="text-xs text-ink/75 dark:text-white/75">音声は端末の中で文字にし、録音は保存しません。</p>
       </Card>
 
       <Card className="space-y-3">
@@ -125,7 +125,7 @@ export function Settings() {
           onChange={(v) => void save({ autoLockMinutes: Number(v) })}
           options={[1, 3, 5, 10, 15].map((m) => ({ value: String(m), label: `${m}分` }))}
         />
-        <p className="text-xs text-ink/60 dark:text-white/60">聞き取り中は自動ロックしません。</p>
+        <p className="text-xs text-ink/75 dark:text-white/75">聞き取り中は自動ロックしません。</p>
         <ChangePin />
       </Card>
 
@@ -140,7 +140,7 @@ export function Settings() {
             onChange={(v) => void save({ retentionDays: Number(v) })}
             options={[30, 90, 180, 365].map((d) => ({ value: String(d), label: `${d}日` }))}
           />
-          <p className="text-xs text-ink/60 dark:text-white/60">期間を過ぎた記録は起動時に消します（虐待の疑いなど、削除できない記録は残ります）。</p>
+          <p className="text-xs text-ink/75 dark:text-white/75">期間を過ぎた記録は起動時に消します（虐待の疑いなど、削除できない記録は残ります）。</p>
           <Button
             size="sm"
             onClick={async () => {
@@ -372,7 +372,7 @@ function FacilityNotes() {
   return (
     <Card className="space-y-3">
       <h2 className="text-lg font-bold">施設のメモ</h2>
-      <p className="text-xs text-ink/60 dark:text-white/60">緊急時の連絡先や施設の方針など。この端末の中にだけ保存します。</p>
+      <p className="text-xs text-ink/75 dark:text-white/75">緊急時の連絡先や施設の方針など。この端末の中にだけ保存します。</p>
       <TextArea label="内容" value={text ?? cur?.text ?? ''} onChange={setText} rows={4} />
       <Button
         size="sm"
@@ -440,7 +440,7 @@ function AuditView() {
                       <td className="pr-2">{data.users.find((u) => u.id === a.userId)?.displayName ?? '—'}</td>
                       <td>
                         {a.action}
-                        {a.detail && <span className="text-xs text-ink/60 dark:text-white/60">（{a.detail}）</span>}
+                        {a.detail && <span className="text-xs text-ink/75 dark:text-white/75">（{a.detail}）</span>}
                       </td>
                     </tr>
                   ))}

@@ -45,7 +45,7 @@ export function SelectionCard({
       </div>
       <p className="mt-2 text-2xl font-bold leading-snug">{sel.text}</p>
       {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">伝え方：{tpl.deliveryNote}</p>}
-      {sel.usedPatientWords && <p className="mt-1 text-xs text-ink/60 dark:text-white/60">（{t.support.patientWords}を差し込んでいます）</p>}
+      {sel.usedPatientWords && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">（{t.support.patientWords}を差し込んでいます）</p>}
       <div className="mt-3 flex gap-2">
         <Button variant={used ? 'primary' : 'secondary'} onClick={onUse} disabled={disabled} aria-pressed={used}>
           {used ? `✓ ${t.support.used}` : t.support.useThis}

@@ -177,7 +177,7 @@ function CarePoints({ patientId, points, onChange, suggestions }: { patientId: s
           <div key={k}>
             <h3 className="text-sm font-bold">{KIND_LABEL[k]}</h3>
             {list.length === 0 ? (
-              <p className="text-sm text-ink/50 dark:text-white/50">まだありません</p>
+              <p className="text-sm text-ink/75 dark:text-white/75">まだありません</p>
             ) : (
               <ul className="flex flex-wrap gap-2 py-1">
                 {list.map((x) => (
@@ -189,7 +189,7 @@ function CarePoints({ patientId, points, onChange, suggestions }: { patientId: s
                         {t.common.approve}
                       </button>
                     )}
-                    <button type="button" aria-label={`${x.content}を削除`} className="ml-1 px-1 text-ink/50" onClick={() => void store.carePoints.delete(x.id).then(onChange)}>
+                    <button type="button" aria-label={`${x.content}を削除`} className="ml-1 px-1 text-ink/75" onClick={() => void store.carePoints.delete(x.id).then(onChange)}>
                       ✕
                     </button>
                   </li>

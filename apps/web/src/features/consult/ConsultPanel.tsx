@@ -187,7 +187,7 @@ export function ConsultPanel({ initialText = '', ctx, inputKind = 'keyword' }: {
                   <Card>
                     <button type="button" className="w-full text-left" onClick={() => void openCase(r.advice.id)} aria-expanded={open === r.advice.id}>
                       <span className="text-lg font-bold">{r.advice.title}</span>
-                      <span className="mt-1 block text-xs text-ink/60 dark:text-white/60">
+                      <span className="mt-1 block text-xs text-ink/75 dark:text-white/75">
                         {r.matchedTags.length > 0 && `合う場面：${r.matchedTags.map(sceneName).join('、')} ・ `}
                         {r.matchedTime && '時間帯が合う ・ '}
                         {r.helpfulBefore && '前に「役に立った」'}

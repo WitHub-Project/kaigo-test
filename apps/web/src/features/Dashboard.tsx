@@ -33,7 +33,7 @@ function BarList({ title, rows, unit = '回' }: { title: string; rows: { label: 
                 <td className="w-24 py-1 pl-2 text-right tabular-nums">
                   {r.value}
                   {unit}
-                  {r.note && <span className="block text-xs text-ink/60 dark:text-white/60">{r.note}</span>}
+                  {r.note && <span className="block text-xs text-ink/75 dark:text-white/75">{r.note}</span>}
                 </td>
               </tr>
             ))}

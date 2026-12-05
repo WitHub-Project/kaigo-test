@@ -21,7 +21,7 @@ export function FacilityNote({ caseId }: { caseId: string }) {
       <h4 className="text-sm font-bold">🏥 施設の補足</h4>
       {draft === null ? (
         <>
-          {data?.text ? <p className="whitespace-pre-wrap">{data.text}</p> : <p className="text-sm text-ink/60 dark:text-white/60">まだありません</p>}
+          {data?.text ? <p className="whitespace-pre-wrap">{data.text}</p> : <p className="text-sm text-ink/75 dark:text-white/75">まだありません</p>}
           {editable && (
             <Button size="sm" variant="ghost" onClick={() => setDraft(data?.text ?? '')}>
               {data?.text ? t.common.edit : t.common.add}

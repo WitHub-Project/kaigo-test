@@ -22,7 +22,7 @@ export function Home() {
     <main className="mx-auto max-w-3xl space-y-4 p-4 pb-28">
       <Card className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-ink/60 dark:text-white/60">選択中の方</p>
+          <p className="text-sm text-ink/75 dark:text-white/75">選択中の方</p>
           <p className="text-2xl font-bold">{patient ? `${patient.callName}さん` : t.home.noPatient}</p>
           {patient && patient.status !== 'active' && <p className="text-sm text-alert">「有効」ではないため、聞き取りはできません</p>}
         </div>

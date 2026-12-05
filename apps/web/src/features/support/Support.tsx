@@ -379,7 +379,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
         {out && (
           <Card>
-            <p className="text-sm text-ink/60 dark:text-white/60">
+            <p className="text-sm text-ink/75 dark:text-white/75">
               {turn.input.method === 'quick' ? 'クイック入力' : turn.input.method === 'assist' ? '復唱から' : '聞き取った言葉'}
             </p>
             {out.utterance && <p className="text-xl">「{out.utterance}」</p>}
@@ -444,7 +444,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
         {out?.advice && turn && <AdvicePanel key={turn.selectionId + out.advice.advice.id} sel={out.advice} content={c} onLog={(p) => void logAdvice(p)} />}
 
-        {!turn && !quick && speech === 'on' && <p className="py-8 text-center text-xl text-ink/60 dark:text-white/60">{t.support.listening}…</p>}
+        {!turn && !quick && speech === 'on' && <p className="py-8 text-center text-xl text-ink/75 dark:text-white/75">{t.support.listening}…</p>}
 
         <Card>
           <details>

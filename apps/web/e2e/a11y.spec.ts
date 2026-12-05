@@ -1,0 +1,36 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { setupWithPatient } from './fixtures';
+
+/** アクセシビリティ（P6-22）：WCAG 2.1 AA の自動検査を主な画面にかける */
+async function check(page: Page, name: string) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const issues = r.violations.map((v) => `${name}: ${v.id} (${v.impact}) ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  expect(issues).toEqual([]);
+}
+
+for (const dark of [false, true]) {
+  test(`主な画面に WCAG AA の違反がない（${dark ? '暗い' : '明るい'}配色）`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+    await setupWithPatient(page);
+    await check(page, 'ホーム');
+    await page.getByRole('button', { name: /聞き取り開始/ }).click();
+    await page.getByPlaceholder('ご本人の言葉を文字で入力').fill('財布がない');
+    await page.getByRole('button', { name: '選ぶ' }).click();
+    await expect(page.getByRole('article')).toHaveCount(3);
+    await check(page, '聞き取り');
+    await page.getByRole('button', { name: '終了' }).click();
+    await page.getByRole('button', { name: '評価せずに終える' }).click();
+    for (const [link, name] of [
+      ['/patients', '患者'],
+      ['/consult', '相談'],
+      ['/cases', 'ケース集'],
+      ['/history', '履歴'],
+      ['/settings', '設定'],
+    ] as const) {
+      await page.goto(`./#${link}`);
+      await page.waitForLoadState('networkidle');
+      await check(page, name);
+    }
+  });
+}

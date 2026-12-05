@@ -27,7 +27,7 @@ export function Patients() {
       <button type="button" className="min-h-12 flex-1 rounded-xl px-2 text-left hover:bg-brand-soft/50 dark:hover:bg-white/10" onClick={() => choose(p)}>
         <span className="text-lg font-bold">{p.callName}さん</span>
         {p.id === patientId && <span className="ml-2 rounded bg-brand px-2 text-xs text-white">選択中</span>}
-        <span className="ml-2 text-xs text-ink/60 dark:text-white/60">
+        <span className="ml-2 text-xs text-ink/75 dark:text-white/75">
           {STATUS_LABEL[p.status]}
           {p.facilityRef ? `・${p.facilityRef}` : ''}
           {p.lastSeenAt ? `・最終 ${fmtDateTime(p.lastSeenAt)}` : ''}
@@ -52,7 +52,7 @@ export function Patients() {
       <Card>
         <p className="text-sm">
           登録数（有効） <strong className="text-lg">{active}</strong>／{FREE_PATIENT_LIMIT}名
-          <span className="ml-2 text-xs text-ink/60 dark:text-white/60">（無料プラン。「閲覧のみ」「アーカイブ」は数えません）</span>
+          <span className="ml-2 text-xs text-ink/75 dark:text-white/75">（無料プラン。「閲覧のみ」「アーカイブ」は数えません）</span>
         </p>
       </Card>
       {recent.length > 0 && (

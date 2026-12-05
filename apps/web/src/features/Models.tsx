@@ -32,7 +32,7 @@ export function ModelCard({ compact }: { compact?: boolean }) {
             <li key={g} className="flex flex-wrap items-center gap-3">
               <span className="min-w-48 flex-1">
                 {LABEL[g]}
-                {m.size ? <span className="text-sm text-ink/60 dark:text-white/60">（{formatBytes(m.size)}）</span> : null}
+                {m.size ? <span className="text-sm text-ink/75 dark:text-white/75">（{formatBytes(m.size)}）</span> : null}
               </span>
               {m.state === 'ready' && <span className="font-bold text-green-700 dark:text-green-300">✓ 取得済み</span>}
               {m.state === 'downloading' && (
