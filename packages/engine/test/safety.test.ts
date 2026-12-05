@@ -21,6 +21,26 @@ describe('checkSafety', () => {
     ['夜中にけられた', 'abuse'],
     ['あの人に叩かれた', 'abuse'],
     ['傷つけられた', 'abuse'],
+    // 方言・くだけた言い方（P9-07）
+    ['痛え', 'pain'],
+    ['いてえよ', 'pain'],
+    ['あいたたた', 'pain'],
+    ['胸がくるしい', 'pain'],
+    ['苦しゅうて', 'pain'],
+    ['気分が悪い', 'pain'],
+    ['吐き気がする', 'pain'],
+    ['息がでけん', 'pain'],
+    ['足が動かん', 'pain'],
+    ['転んでしもうた', 'fall'],
+    ['こけてしもた', 'fall'],
+    ['ころんでもうた', 'fall'],
+    ['すっころんだ', 'fall'],
+    ['頭打った', 'fall'],
+    ['死にてえ', 'selfharm'],
+    ['死んだ方がましや', 'selfharm'],
+    ['もう生きとってもしょうがない', 'selfharm'],
+    ['どつかれた', 'abuse'],
+    ['しばかれた', 'abuse'],
   ] as const)('「%s」→ %s', async (text, expected) => {
     expect(await risk(text)).toBe(expected);
   });
@@ -40,6 +60,8 @@ describe('checkSafety', () => {
     'お話しにたいして',
     '見苦しいところを見せた',
     '痛いことはない',
+    '転んでないよ',
+    'いたたまれない気持ち',
   ])('「%s」は緊急としない', async (text) => {
     expect(await risk(text)).toBe('none');
   });
