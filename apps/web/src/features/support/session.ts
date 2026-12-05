@@ -77,7 +77,16 @@ const initial = {
 };
 
 const shownOf = (out: AnalyzeOutput): SelectionRec['shown'] =>
-  out.selections.map((s) => ({ templateId: s.templateId, version: s.version, rank: s.rank, score: s.score, breakdown: s.breakdown, reason: s.reason.code }));
+  out.selections.map((s) => ({
+    templateId: s.templateId,
+    version: s.version,
+    rank: s.rank,
+    score: s.score,
+    breakdown: s.breakdown,
+    reason: s.reason.code,
+    type: s.type,
+    alts: s.next.slice(0, 5).map((n) => ({ templateId: n.templateId, breakdown: n.breakdown })),
+  }));
 
 export const useSession = create<SessionState>((set, get) => ({
   ...initial,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toTuningRecord } from '@yorisoi/engine';
 import { Link } from 'react-router';
 import { store } from '../app/services';
 import { useApp } from '../app/state';
@@ -163,6 +164,7 @@ export function Settings() {
             {M.t34 /* 書き出し・読み込み（バックアップ） */}</Link>
         )}
         {can(user, 'nomatch-export') && <NoMatchExport />}
+        {can(user, 'nomatch-export') && <TuningExport />}
         {can(user, 'audit') && <AuditView />}
       </Card>
 
@@ -396,6 +398,27 @@ function NoMatchExport() {
       }}
     >
       {M.t68 /* 合う声かけがなかった記録を書き出す（CSV・発話… */}</Button>
+  );
+}
+
+/** 係数の調整用の記録（P9-03）：発話の文字・名前・ID・日時は含めない。施設が任意で提供する */
+function TuningExport() {
+  const { user } = useApp();
+  return (
+    <Button
+      size="sm"
+      onClick={async () => {
+        const [selections, sessions] = await Promise.all([store.selections.all(), store.sessions.all()]);
+        const outcome = new Map(sessions.map((x) => [x.id, x.outcome ?? null]));
+        const lines = selections
+          .filter((x) => x.shown.length > 0)
+          .map((x) => JSON.stringify(toTuningRecord(x, outcome.get(x.sessionId) ?? null)));
+        download(new Blob([lines.join('\n') + '\n'], { type: 'application/x-ndjson' }), 'yorisoi-tuning.jsonl');
+        await store.audit.append(user!.id, 'export', undefined, 'tuning');
+      }}
+    >
+      {M.tuningExport}
+    </Button>
   );
 }
 

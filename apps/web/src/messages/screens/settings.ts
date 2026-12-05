@@ -77,4 +77,5 @@ export const settingsText = {
   silenceStandard: "（標準）",
   silenceSlow: "（ゆっくり話す方に）",
   silenceShort: "（短め）",
+  tuningExport: "声かけの選び方の調整用の記録を書き出す（発話の文字・名前・日時は含みません）",
 } as const;

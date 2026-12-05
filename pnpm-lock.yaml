@@ -233,6 +233,9 @@ importers:
       '@yorisoi/content-compiler':
         specifier: workspace:*
         version: link:../content-compiler
+      '@yorisoi/content-schema':
+        specifier: workspace:*
+        version: link:../../packages/content-schema
       '@yorisoi/engine':
         specifier: workspace:*
         version: link:../../packages/engine

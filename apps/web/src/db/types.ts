@@ -133,7 +133,17 @@ export interface SelectionRec {
   at: number;
   categoryId: string | null;
   confidence: number;
-  shown: { templateId: string; version: number; rank: number; score: number; breakdown: ScoreBreakdown; reason: ReasonCode }[];
+  shown: {
+    templateId: string;
+    version: number;
+    rank: number;
+    score: number;
+    breakdown: ScoreBreakdown;
+    reason: ReasonCode;
+    type?: ResponseType;
+    /** 「次の候補」の点数の内訳（係数の調整用。P9-03） */
+    alts?: { templateId: string; breakdown: ScoreBreakdown }[];
+  }[];
   usedTemplateId?: string;
   swapped: boolean;
   categoryCorrected: boolean;

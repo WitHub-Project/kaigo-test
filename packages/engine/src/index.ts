@@ -13,3 +13,4 @@ export * from './rephrase';
 export * from './learning';
 export * from './consult';
 export * from './engine';
+export * from './tuning';

@@ -12,14 +12,16 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run --passWithNoTests",
     "bench": "tsx src/bench-asr.ts",
-    "eval": "tsx src/eval-engine.ts"
+    "eval": "tsx src/eval-engine.ts",
+    "tune": "tsx src/tune-cli.ts"
   },
   "dependencies": {
     "@yorisoi/ml": "workspace:*",
     "onnxruntime-web": "^1.31.1",
     "@yorisoi/content-compiler": "workspace:*",
     "@yorisoi/engine": "workspace:*",
-    "@yorisoi/shared": "workspace:*"
+    "@yorisoi/shared": "workspace:*",
+    "@yorisoi/content-schema": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.23.15"
