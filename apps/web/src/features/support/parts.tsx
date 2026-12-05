@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import type { ContentBundle } from '@yorisoi/content-schema';
+import type { AdviceSelection, Reason, Selection } from '@yorisoi/engine';
+import { RESPONSE_TYPE_LABEL, TIME_OF_DAY_LABEL, type TimeOfDay } from '@yorisoi/shared';
+import { adviceNoteText, consultFlagText, fill, reasonText, t, typeStyle } from '../../messages/ja';
+import { Button, Card } from '../../ui/kit';
+import { FacilityNote } from '../FacilityNote';
+
+export function reasonLabel(r: Reason, content: ContentBundle): string {
+  const p: Record<string, string | number> = { ...r.params };
+  if (typeof p.tod === 'string') p.tod = TIME_OF_DAY_LABEL[p.tod as TimeOfDay] ?? p.tod;
+  const eid = p.emotionId ?? p.emotion;
+  if (typeof eid === 'string') p.emotion = content.emotions.find((e) => e.id === eid)?.displayName ?? eid;
+  return fill(reasonText[r.code], p);
+}
+
+export const categoryName = (content: ContentBundle, id: string | null | undefined): string =>
+  (id && content.categories.find((c) => c.id === id)?.displayName) || '（場面なし）';
+
+export function SelectionCard({
+  sel,
+  content,
+  used,
+  onUse,
+  onSwap,
+  disabled,
+}: {
+  sel: Selection;
+  content: ContentBundle;
+  used: boolean;
+  onUse: () => void;
+  onSwap: () => void;
+  disabled?: boolean;
+}) {
+  const st = typeStyle[sel.type];
+  const tpl = content.templates.find((x) => x.id === sel.templateId);
+  return (
+    <article className={`rounded-2xl p-4 ring-2 ${st.ring} ${st.bg} ${used ? 'outline-4 outline-brand outline-offset-2' : ''}`} aria-label={`${RESPONSE_TYPE_LABEL[sel.type]}の声かけ`}>
+      <div className="flex items-center gap-2 text-sm font-bold">
+        <span className={`rounded-full bg-white px-2 py-0.5 dark:bg-black/30 ${st.fg}`}>
+          <span aria-hidden>{st.icon} </span>
+          {RESPONSE_TYPE_LABEL[sel.type]}
+        </span>
+        <span className="text-ink/70 dark:text-white/70">{reasonLabel(sel.reason, content)}</span>
+      </div>
+      <p className="mt-2 text-2xl font-bold leading-snug">{sel.text}</p>
+      {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">伝え方：{tpl.deliveryNote}</p>}
+      {sel.usedPatientWords && <p className="mt-1 text-xs text-ink/60 dark:text-white/60">（{t.support.patientWords}を差し込んでいます）</p>}
+      <div className="mt-3 flex gap-2">
+        <Button variant={used ? 'primary' : 'secondary'} onClick={onUse} disabled={disabled} aria-pressed={used}>
+          {used ? `✓ ${t.support.used}` : t.support.useThis}
+        </Button>
+        {sel.next.length > 0 && (
+          <Button variant="ghost" onClick={onSwap} disabled={disabled}>
+            ⟳ {t.support.next}
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function AdvicePanel({
+  sel,
+  content,
+  onLog,
+}: {
+  sel: AdviceSelection;
+  content: ContentBundle;
+  onLog?: (patch: { opened?: boolean; checked?: string[]; helpful?: boolean }) => void;
+}) {
+  const a = sel.advice;
+  const [checked, setChecked] = useState<string[]>([]);
+  const [helpful, setHelpful] = useState<boolean | null>(null);
+  return (
+    <Card>
+      <details onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && onLog?.({ opened: true })}>
+        <summary className="cursor-pointer text-lg font-bold">
+          📋 {t.support.adviceTitle}：{a.title}
+        </summary>
+        <AdviceBody advice={a} content={content} checked={checked} onCheck={(c) => {
+          const next = checked.includes(c) ? checked.filter((x) => x !== c) : [...checked, c];
+          setChecked(next);
+          onLog?.({ checked: next });
+        }} />
+        {sel.notes.length > 0 && (
+          <div className="mt-3 rounded-xl bg-brand-soft p-3 text-sm dark:bg-white/10">
+            <h4 className="font-bold">この方の場合</h4>
+            <ul className="list-disc pl-5">
+              {sel.notes.map((n, i) => {
+                const p: Record<string, string | number> = { ...n.params };
+                if (typeof p.tod === 'string') p.tod = TIME_OF_DAY_LABEL[p.tod as TimeOfDay] ?? p.tod;
+                return <li key={i}>{fill(adviceNoteText[n.code], p)}</li>;
+              })}
+            </ul>
+          </div>
+        )}
+        {sel.consult.length > 0 && (
+          <div className="mt-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100" role="status">
+            {sel.consult.map((c, i) => (
+              <p key={i}>⚠ {fill(consultFlagText[c.code], c.params)}</p>
+            ))}
+          </div>
+        )}
+        {onLog && (
+          <div className="mt-3 flex items-center gap-2 text-sm">
+            役に立ちましたか？
+            <Button size="sm" variant={helpful === true ? 'primary' : 'secondary'} onClick={() => (setHelpful(true), onLog({ helpful: true }))}>
+              はい
+            </Button>
+            <Button size="sm" variant={helpful === false ? 'primary' : 'secondary'} onClick={() => (setHelpful(false), onLog({ helpful: false }))}>
+              いいえ
+            </Button>
+          </div>
+        )}
+      </details>
+    </Card>
+  );
+}
+
+export function AdviceBody({
+  advice: a,
+  content,
+  checked,
+  onCheck,
+}: {
+  advice: ContentBundle['advices'][number];
+  content: ContentBundle;
+  checked?: string[];
+  onCheck?: (c: string) => void;
+}) {
+  const related = a.relatedTemplateIds.map((id) => content.templates.find((x) => x.id === id)).filter((x) => x !== undefined);
+  return (
+    <div className="mt-3 space-y-3 text-base">
+      {a.feelings && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">ご本人の気持ち</h4>
+          <p>{a.feelings}</p>
+        </section>
+      )}
+      {a.checks.length > 0 && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">まず確かめること</h4>
+          <ul className="space-y-1">
+            {a.checks.map((c) => (
+              <li key={c}>
+                {onCheck ? (
+                  <label className="flex min-h-11 items-start gap-2">
+                    <input type="checkbox" className="mt-1 size-5 accent-brand" checked={checked?.includes(c) ?? false} onChange={() => onCheck(c)} />
+                    <span>{c}</span>
+                  </label>
+                ) : (
+                  <span>□ {c}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {a.points.length > 0 && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">対応のポイント</h4>
+          <ul className="list-disc space-y-1 pl-5">
+            {a.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {a.avoid.length > 0 && (
+        <section>
+          <h4 className="text-sm font-bold text-alert">避けたいこと</h4>
+          <ul className="list-disc space-y-1 pl-5">
+            {a.avoid.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {a.environment.length > 0 && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">環境の工夫</h4>
+          <ul className="list-disc space-y-1 pl-5">
+            {a.environment.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {a.ifNotWorking && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">うまくいかないときは</h4>
+          <p>{a.ifNotWorking}</p>
+        </section>
+      )}
+      {a.consultGuide && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">相談の目安</h4>
+          <p>{a.consultGuide}</p>
+        </section>
+      )}
+      {related.length > 0 && (
+        <section>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">声かけの例</h4>
+          <ul className="space-y-1">
+            {related.slice(0, 5).map((x) => (
+              <li key={x.id}>
+                <span className={`mr-1 text-xs font-bold ${typeStyle[x.type].fg}`}>{RESPONSE_TYPE_LABEL[x.type]}</span>「{x.textPlain}」
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <FacilityNote caseId={a.id} />
+      {a.draftFields.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">※ 一部は原案から補った内容です（監修前）。</p>}
+    </div>
+  );
+}
