@@ -37,6 +37,19 @@ export default tseslint.config(
     },
   },
   {
+    // 画面の文言は apps/web/src/messages/ に置く（CLAUDE.md・P6-21）
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/messages/**', 'apps/web/src/**/*.test.{ts,tsx}', 'apps/web/src/workers/**', 'apps/web/src/db/**', 'apps/web/src/sw.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'JSXText[value=/[ぁ-んァ-ヶ一-龯]/]', message: '画面の文言は src/messages/ に置く' },
+        { selector: 'Literal[value=/[ぁ-んァ-ヶ一-龯]/]', message: '画面の文言は src/messages/ に置く' },
+        { selector: 'TemplateElement[value.raw=/[ぁ-んァ-ヶ一-龯]/]', message: '画面の文言は src/messages/ に置く' },
+      ],
+    },
+  },
+  {
     // 判断型AIは決定的であること（仕様4.3：乱数を使わない）。時刻は Clock で注入する
     files: ['packages/engine/src/**/*.ts'],
     rules: {

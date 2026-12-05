@@ -4,6 +4,7 @@ import { store } from '../../app/services';
 import { buildPatientContext } from '../../app/patient-context';
 import { Page } from '../../ui/kit';
 import { ConsultPanel } from './ConsultPanel';
+import { consultText as M } from '../../messages/screens/consult';
 
 /** F-14 こんな時どうする？（状況相談）。選択中の患者があれば「この方の場合」も使う */
 export function Consult() {
@@ -14,10 +15,9 @@ export function Consult() {
     return p ? buildPatientContext(p, content.bundle, user?.displayName, Date.now()) : null;
   }, [patientId, content]);
   return (
-    <Page title="こんな時どうする？">
+    <Page title={M.t01 /* こんな時どうする？ */}>
       <p className="text-sm text-ink/70 dark:text-white/70">
-        困っている場面を、ことばで書いてください（例：「お風呂に誘うと怒って手を払う」）。合うケース別アドバイスを探します。医療の判断はしません。
-      </p>
+        {M.t02 /* 困っている場面を、ことばで書いてください（例：「… */}</p>
       {!loading && <ConsultPanel ctx={ctx} />}
     </Page>
   );

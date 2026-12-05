@@ -6,8 +6,10 @@ import { VaultError } from '../db/vault';
 import { APP_NAME, t } from '../messages/ja';
 import { Banner, Button, Card } from '../ui/kit';
 import { PinPad } from '../ui/PinPad';
+import { lockText as M } from '../messages/screens/lock';
+import { fmt } from '../messages/ja';
 
-const ROLE: Record<UserRec['role'], string> = { admin: '管理者', staff: 'スタッフ', family: '家族' };
+const ROLE: Record<UserRec['role'], string> = { admin: M.t01 /* 管理者 */, staff: M.t02 /* スタッフ */, family: M.t03 /* 家族 */ };
 
 export function Lock() {
   const afterUnlock = useApp((s) => s.afterUnlock);
@@ -32,7 +34,7 @@ export function Lock() {
       await afterUnlock(u);
     } catch (e) {
       if (e instanceof VaultError && e.retryAt) {
-        setError(`${e.message}（${new Date(e.retryAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })} 以降）`);
+        setError(fmt(M.t04 /* {0}（{1} 以降） */, e.message, new Date(e.retryAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })));
       } else setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -56,7 +58,7 @@ export function Lock() {
       </Card>
       {selected && (
         <Card>
-          <PinPad label={`${selected.displayName}さんの${t.lock.enterPin}`} onSubmit={(p) => void unlock(p)} busy={busy} />
+          <PinPad label={fmt(M.t05 /* {0}さんの{1} */, selected.displayName, t.lock.enterPin)} onSubmit={(p) => void unlock(p)} busy={busy} />
         </Card>
       )}
       {error && <Banner tone="alert">{error}</Banner>}

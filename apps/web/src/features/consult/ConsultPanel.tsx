@@ -8,6 +8,8 @@ import type { ConsultLogRec } from '../../db/types';
 import { nowMs } from '../../lib/hooks';
 import { Banner, Button, Card, Chip, Empty } from '../../ui/kit';
 import { AdviceBody } from '../support/parts';
+import { consultPanelText as M } from '../../messages/screens/consultPanel';
+import { fmt } from '../../messages/ja';
 
 /**
  * 状況相談（F-14「こんな時どうする？」）：説明やキーワードから、合うケース別アドバイスを最大3件示す。
@@ -92,20 +94,19 @@ export function ConsultPanel({ initialText = '', ctx, inputKind = 'keyword' }: {
         }}
       >
         <label className="flex-1">
-          <span className="sr-only">困っていること</span>
+          <span className="sr-only">{M.t01 /* 困っていること */}</span>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="例：夕方になると家に帰ると言って玄関に行く"
+            placeholder={M.t02 /* 例：夕方になると家に帰ると言って玄関に行く */}
             className="min-h-12 w-full rounded-xl border-2 border-black/15 bg-white px-3 dark:border-white/20 dark:bg-[#121816]"
           />
         </label>
         <Button type="submit" variant="primary" disabled={busy}>
-          探す
-        </Button>
+          {M.t03 /* 探す */}</Button>
       </form>
       <details>
-        <summary className="cursor-pointer text-sm font-bold">場面から選ぶ</summary>
+        <summary className="cursor-pointer text-sm font-bold">{M.t04 /* 場面から選ぶ */}</summary>
         <div className="mt-2 flex flex-wrap gap-2">
           {c.scenes.map((s) => (
             <Chip
@@ -127,14 +128,13 @@ export function ConsultPanel({ initialText = '', ctx, inputKind = 'keyword' }: {
         <>
           {out.emergency.length > 0 && (
             <Banner tone="alert">
-              命や安全に関わるかもしれません。まず本人の安全を確かめ、施設の緊急手順に従ってください（命に関わるときは119番）。
-            </Banner>
+              {M.t05 /* 命や安全に関わるかもしれません。まず本人の安全を… */}</Banner>
           )}
-          {out.medical.length > 0 && <Banner tone="warn">薬・病気・治療のことは、看護師・主治医に相談してください。このアプリは医療の判断をしません。</Banner>}
-          {out.words.length > 0 && <p className="text-sm text-ink/70 dark:text-white/70">読み取った言葉：{out.words.join('、')}</p>}
+          {out.medical.length > 0 && <Banner tone="warn">{M.t06 /* 薬・病気・治療のことは、看護師・主治医に相談して… */}</Banner>}
+          {out.words.length > 0 && <p className="text-sm text-ink/70 dark:text-white/70">{M.t07 /* 読み取った言葉： */}{out.words.join('、')}</p>}
           {out.questions.map((q) => (
             <Card key={q.kind} className="bg-amber-50 dark:bg-amber-950/40">
-              <p className="mb-2 font-bold">{q.kind === 'time' ? 'いつごろのことですか？' : 'どんな場面ですか？'}</p>
+              <p className="mb-2 font-bold">{q.kind === 'time' ? M.t08 /* いつごろのことですか？ */ : M.t09 /* どんな場面ですか？ */}</p>
               <div className="flex flex-wrap gap-2">
                 {q.options.map((o) =>
                   q.kind === 'time' ? (
@@ -168,11 +168,9 @@ export function ConsultPanel({ initialText = '', ctx, inputKind = 'keyword' }: {
           ))}
           {out.results.length === 0 ? (
             <Empty>
-              合うアドバイスが見つかりませんでした。
-              {out.basics.length > 0 && (
+              {M.t10 /* 合うアドバイスが見つかりませんでした。 */}{out.basics.length > 0 && (
                 <span className="mt-2 block text-left">
-                  まずは基本：
-                  {out.basics.map((b) => (
+                  {M.t11 /* まずは基本： */}{out.basics.map((b) => (
                     <span key={b} className="block">
                       ・{b}
                     </span>
@@ -188,22 +186,19 @@ export function ConsultPanel({ initialText = '', ctx, inputKind = 'keyword' }: {
                     <button type="button" className="w-full text-left" onClick={() => void openCase(r.advice.id)} aria-expanded={open === r.advice.id}>
                       <span className="text-lg font-bold">{r.advice.title}</span>
                       <span className="mt-1 block text-xs text-ink/75 dark:text-white/75">
-                        {r.matchedTags.length > 0 && `合う場面：${r.matchedTags.map(sceneName).join('、')} ・ `}
-                        {r.matchedTime && '時間帯が合う ・ '}
-                        {r.helpfulBefore && '前に「役に立った」'}
+                        {r.matchedTags.length > 0 && fmt(M.t12 /* 合う場面：{0} ・ */, r.matchedTags.map(sceneName).join('、'))}
+                        {r.matchedTime && M.t13 /* 時間帯が合う ・ */}
+                        {r.helpfulBefore && M.t14 /* 前に「役に立った」 */}
                       </span>
                     </button>
                     {open === r.advice.id && (
                       <>
                         <AdviceBody advice={r.advice} content={c} />
                         <div className="mt-3 flex items-center gap-2 text-sm">
-                          役に立ちましたか？
-                          <Button size="sm" onClick={() => void feedback(r.advice.id, true)}>
-                            はい
-                          </Button>
+                          {M.t15 /* 役に立ちましたか？ */}<Button size="sm" onClick={() => void feedback(r.advice.id, true)}>
+                            {M.t16 /* はい */}</Button>
                           <Button size="sm" onClick={() => void feedback(r.advice.id, false)}>
-                            いいえ
-                          </Button>
+                            {M.t17 /* いいえ */}</Button>
                         </div>
                       </>
                     )}

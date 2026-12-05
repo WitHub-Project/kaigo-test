@@ -14,6 +14,8 @@ import { ConsultPanel } from '../consult/ConsultPanel';
 import { EmergencyAlert } from './Emergency';
 import { AdvicePanel, categoryName, SelectionCard } from './parts';
 import { useSession } from './session';
+import { supportText as M } from '../../messages/screens/support';
+import { fmt } from '../../messages/ja';
 
 type SpeechState = 'off' | 'loading' | 'on' | 'missing' | 'denied' | 'error';
 
@@ -107,7 +109,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       if (!patientId || !user || !content) return setBlocked(t.home.noPatient);
       const p = await store.patients.get(patientId);
       if (!alive) return;
-      if (!p || p.status !== 'active' || !can(user, 'support', p.id)) return setBlocked('この方は聞き取りの対象ではありません（「有効」の方だけ）');
+      if (!p || p.status !== 'active' || !can(user, 'support', p.id)) return setBlocked(M.t01 /* この方は聞き取りの対象ではありません（「有効」の… */);
       await s.start(p, user, content.bundle);
       if (!alive) return;
       setBusy(true);
@@ -146,7 +148,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         onStopped: (reason) => {
           alertStopped();
           setSpeech('off');
-          setNotice(reason === 'hidden' ? t.support.stopped : 'マイクが止まりました。もう一度「聞き取り開始」を押してください。');
+          setNotice(reason === 'hidden' ? t.support.stopped : M.t02 /* マイクが止まりました。もう一度「聞き取り開始」を… */);
         },
       });
       if (!mounted.current) {
@@ -159,7 +161,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       await l.stop().catch(() => undefined);
       const denied = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
       setSpeech(denied ? 'denied' : 'error');
-      setNotice(denied ? 'マイクの使用が許可されていません。ブラウザの設定で許可するか、文字入力・クイック入力を使ってください。' : `マイクを使えませんでした：${String(e)}`);
+      setNotice(denied ? M.t03 /* マイクの使用が許可されていません。ブラウザの設定… */ : fmt(M.t04 /* マイクを使えませんでした：{0} */, String(e)));
     }
   }
 
@@ -272,7 +274,6 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       window.removeEventListener('keyup', onKeyUp);
     };
     // holdStart・holdEnd は ref だけを使う
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (blocked) {
@@ -297,7 +298,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
     <div className="min-h-dvh pb-40">
       <header className="no-print sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-black/10 bg-paper/95 px-3 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-bold">{s.patient.callName}さん</p>
+          <p className="truncate text-lg font-bold">{s.patient.callName}{M.t05 /* さん */}</p>
           {speech === 'on' && (
             <p className="flex items-center gap-2 text-xs" role="status" aria-live="polite">
               <span className={`inline-block size-2.5 rounded-full ${speaking ? 'bg-red-600' : 'bg-green-600'}`} aria-hidden />
@@ -310,11 +311,10 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         </div>
         {speech !== 'on' && speech !== 'loading' && !quick && (
           <Button size="sm" variant="primary" className="whitespace-nowrap" onClick={() => void startListening()} aria-label={t.home.start}>
-            🎙️ 開始
-          </Button>
+            {M.t06 /* 🎙️ 開始 */}</Button>
         )}
-        <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => setQuick(!quick)} aria-label={quick ? '声で入力する' : t.support.toQuick}>
-          {quick ? '🎙️ 声' : '👆 クイック'}
+        <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => setQuick(!quick)} aria-label={quick ? M.t07 /* 声で入力する */ : t.support.toQuick}>
+          {quick ? M.t08 /* 🎙️ 声 */ : M.t09 /* 👆 クイック */}
         </Button>
         <Button size="sm" variant="danger" className="whitespace-nowrap" onClick={() => setRating(true)}>
           {t.support.end}
@@ -329,8 +329,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
           <Banner tone="warn">
             {t.support.modelsMissing}{' '}
             <button type="button" className="font-bold underline" onClick={() => nav('/settings')}>
-              設定を開く
-            </button>
+              {M.t10 /* 設定を開く */}</button>
           </Banner>
         )}
         {notice && (
@@ -349,8 +348,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                 {t.support.micCloser}
               </Button>
               <Button size="sm" onClick={() => setMicHelpDismissed(true)}>
-                {t.support.toAssist}（復唱ボタン）
-              </Button>
+                {t.support.toAssist}{M.t11 /* （復唱ボタン） */}</Button>
               <Button size="sm" onClick={() => (setQuick(true), setMicHelpDismissed(true))}>
                 {t.support.toQuick}
               </Button>
@@ -360,7 +358,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
         {quick && (
           <Card>
-            <h2 className="mb-2 font-bold">{t.home.quick}：近いものを選んでください</h2>
+            <h2 className="mb-2 font-bold">{t.home.quick}{M.t12 /* ：近いものを選んでください */}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {settings.quickButtons.map((b) => (
                 <Button
@@ -380,15 +378,15 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         {out && (
           <Card>
             <p className="text-sm text-ink/75 dark:text-white/75">
-              {turn.input.method === 'quick' ? 'クイック入力' : turn.input.method === 'assist' ? '復唱から' : '聞き取った言葉'}
+              {turn.input.method === 'quick' ? M.t13 /* クイック入力 */ : turn.input.method === 'assist' ? M.t14 /* 復唱から */ : M.t15 /* 聞き取った言葉 */}
             </p>
             {out.utterance && <p className="text-xl">「{out.utterance}」</p>}
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
               <span className="rounded-full bg-brand-soft px-3 py-1 font-bold dark:bg-white/10">{categoryName(c, out.category?.id)}</span>
               <span className="rounded-full bg-black/5 px-3 py-1 dark:bg-white/10">
-                気持ち：{c.emotions.find((e) => e.id === out.emotion.id)?.displayName}（{INTENSITY_LABEL[out.emotion.intensity]}）
+                {M.t16 /* 気持ち： */}{c.emotions.find((e) => e.id === out.emotion.id)?.displayName}（{INTENSITY_LABEL[out.emotion.intensity]}）
               </span>
-              {out.repeatCount >= 2 && <span className="rounded-full bg-black/5 px-3 py-1 dark:bg-white/10">{out.repeatCount}回目</span>}
+              {out.repeatCount >= 2 && <span className="rounded-full bg-black/5 px-3 py-1 dark:bg-white/10">{out.repeatCount}{M.t17 /* 回目 */}</span>}
               <Button size="sm" variant="ghost" onClick={() => void s.caregiverFix()}>
                 {t.support.caregiverFix}
               </Button>
@@ -427,7 +425,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         )}
 
         {turn && (
-          <section aria-label="声かけの候補" className="space-y-3" aria-busy={s.busy}>
+          <section aria-label={M.t18 /* 声かけの候補 */} className="space-y-3" aria-busy={s.busy}>
             {turn.selections.map((sel) => (
               <SelectionCard
                 key={sel.rank}
@@ -448,7 +446,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
         <Card>
           <details>
-            <summary className="cursor-pointer font-bold">表情・様子（{nonverbal.length ? `${nonverbal.length}件` : 'なし'}）</summary>
+            <summary className="cursor-pointer font-bold">{M.t19 /* 表情・様子（ */}{nonverbal.length ? fmt(M.t20 /* {0}件 */, nonverbal.length) : M.t21 /* なし */}）</summary>
             {(['face', 'behavior'] as const).map((g) => (
               <div key={g} className="mt-2 flex flex-wrap gap-2">
                 {c.nonverbal
@@ -499,7 +497,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="ご本人の言葉を文字で入力"
+                placeholder={M.t22 /* ご本人の言葉を文字で入力 */}
                 className="min-h-12 w-full rounded-xl border-2 border-black/15 bg-white px-3 dark:border-white/20 dark:bg-[#121816]"
               />
             </label>
@@ -511,7 +509,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       </main>
 
       {speech === 'on' && (
-        <nav className="no-print fixed inset-x-0 bottom-0 z-10 flex gap-2 bg-paper/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]/95" aria-label="話す人の切り替え">
+        <nav className="no-print fixed inset-x-0 bottom-0 z-10 flex gap-2 bg-paper/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]/95" aria-label={M.t23 /* 話す人の切り替え */}>
           <HoldButton hold={settings.talkMode === 'hold'} active={mode === 'caregiver'} onStart={() => void holdStart('caregiver')} onEnd={() => void holdEnd()} className="bg-caregiver">
             🗣️ {t.support.talk}
           </HoldButton>
@@ -524,7 +522,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         </nav>
       )}
 
-      <Modal open={consult.open} onClose={() => setConsult({ ...consult, open: false })} title="こんな時どうする？" wide>
+      <Modal open={consult.open} onClose={() => setConsult({ ...consult, open: false })} title={M.t24 /* こんな時どうする？ */} wide>
         <ConsultPanel key={consult.text} initialText={consult.text} ctx={s.ctx} inputKind={consult.kind} />
       </Modal>
 
@@ -536,8 +534,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
             </Button>
           ))}
           <Button variant="ghost" onClick={() => void finish(null)}>
-            評価せずに終える
-          </Button>
+            {M.t25 /* 評価せずに終える */}</Button>
         </div>
       </Modal>
     </div>

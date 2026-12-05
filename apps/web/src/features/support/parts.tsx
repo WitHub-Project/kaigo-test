@@ -5,6 +5,8 @@ import { RESPONSE_TYPE_LABEL, TIME_OF_DAY_LABEL, type TimeOfDay } from '@yorisoi
 import { adviceNoteText, consultFlagText, fill, reasonText, t, typeStyle } from '../../messages/ja';
 import { Button, Card } from '../../ui/kit';
 import { FacilityNote } from '../FacilityNote';
+import { partsText as M } from '../../messages/screens/parts';
+import { fmt } from '../../messages/ja';
 
 export function reasonLabel(r: Reason, content: ContentBundle): string {
   const p: Record<string, string | number> = { ...r.params };
@@ -15,7 +17,7 @@ export function reasonLabel(r: Reason, content: ContentBundle): string {
 }
 
 export const categoryName = (content: ContentBundle, id: string | null | undefined): string =>
-  (id && content.categories.find((c) => c.id === id)?.displayName) || '（場面なし）';
+  (id && content.categories.find((c) => c.id === id)?.displayName) || M.t01 /* （場面なし） */;
 
 export function SelectionCard({
   sel,
@@ -35,7 +37,7 @@ export function SelectionCard({
   const st = typeStyle[sel.type];
   const tpl = content.templates.find((x) => x.id === sel.templateId);
   return (
-    <article className={`rounded-2xl p-4 ring-2 ${st.ring} ${st.bg} ${used ? 'outline-4 outline-brand outline-offset-2' : ''}`} aria-label={`${RESPONSE_TYPE_LABEL[sel.type]}の声かけ`}>
+    <article className={`rounded-2xl p-4 ring-2 ${st.ring} ${st.bg} ${used ? 'outline-4 outline-brand outline-offset-2' : ''}`} aria-label={fmt(M.t02 /* {0}の声かけ */, RESPONSE_TYPE_LABEL[sel.type])}>
       <div className="flex items-center gap-2 text-sm font-bold">
         <span className={`rounded-full bg-white px-2 py-0.5 dark:bg-black/30 ${st.fg}`}>
           <span aria-hidden>{st.icon} </span>
@@ -44,8 +46,8 @@ export function SelectionCard({
         <span className="text-ink/70 dark:text-white/70">{reasonLabel(sel.reason, content)}</span>
       </div>
       <p className="mt-2 text-2xl font-bold leading-snug">{sel.text}</p>
-      {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">伝え方：{tpl.deliveryNote}</p>}
-      {sel.usedPatientWords && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">（{t.support.patientWords}を差し込んでいます）</p>}
+      {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">{M.t03 /* 伝え方： */}{tpl.deliveryNote}</p>}
+      {sel.usedPatientWords && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">（{t.support.patientWords}{M.t04 /* を差し込んでいます） */}</p>}
       <div className="mt-3 flex gap-2">
         <Button variant={used ? 'primary' : 'secondary'} onClick={onUse} disabled={disabled} aria-pressed={used}>
           {used ? `✓ ${t.support.used}` : t.support.useThis}
@@ -85,7 +87,7 @@ export function AdvicePanel({
         }} />
         {sel.notes.length > 0 && (
           <div className="mt-3 rounded-xl bg-brand-soft p-3 text-sm dark:bg-white/10">
-            <h4 className="font-bold">この方の場合</h4>
+            <h4 className="font-bold">{M.t05 /* この方の場合 */}</h4>
             <ul className="list-disc pl-5">
               {sel.notes.map((n, i) => {
                 const p: Record<string, string | number> = { ...n.params };
@@ -104,13 +106,10 @@ export function AdvicePanel({
         )}
         {onLog && (
           <div className="mt-3 flex items-center gap-2 text-sm">
-            役に立ちましたか？
-            <Button size="sm" variant={helpful === true ? 'primary' : 'secondary'} onClick={() => (setHelpful(true), onLog({ helpful: true }))}>
-              はい
-            </Button>
+            {M.t06 /* 役に立ちましたか？ */}<Button size="sm" variant={helpful === true ? 'primary' : 'secondary'} onClick={() => (setHelpful(true), onLog({ helpful: true }))}>
+              {M.t07 /* はい */}</Button>
             <Button size="sm" variant={helpful === false ? 'primary' : 'secondary'} onClick={() => (setHelpful(false), onLog({ helpful: false }))}>
-              いいえ
-            </Button>
+              {M.t08 /* いいえ */}</Button>
           </div>
         )}
       </details>
@@ -134,13 +133,13 @@ export function AdviceBody({
     <div className="mt-3 space-y-3 text-base">
       {a.feelings && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">ご本人の気持ち</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t09 /* ご本人の気持ち */}</h4>
           <p>{a.feelings}</p>
         </section>
       )}
       {a.checks.length > 0 && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">まず確かめること</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t10 /* まず確かめること */}</h4>
           <ul className="space-y-1">
             {a.checks.map((c) => (
               <li key={c}>
@@ -159,7 +158,7 @@ export function AdviceBody({
       )}
       {a.points.length > 0 && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">対応のポイント</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t11 /* 対応のポイント */}</h4>
           <ul className="list-disc space-y-1 pl-5">
             {a.points.map((p) => (
               <li key={p}>{p}</li>
@@ -169,7 +168,7 @@ export function AdviceBody({
       )}
       {a.avoid.length > 0 && (
         <section>
-          <h4 className="text-sm font-bold text-alert">避けたいこと</h4>
+          <h4 className="text-sm font-bold text-alert">{M.t12 /* 避けたいこと */}</h4>
           <ul className="list-disc space-y-1 pl-5">
             {a.avoid.map((p) => (
               <li key={p}>{p}</li>
@@ -179,7 +178,7 @@ export function AdviceBody({
       )}
       {a.environment.length > 0 && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">環境の工夫</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t13 /* 環境の工夫 */}</h4>
           <ul className="list-disc space-y-1 pl-5">
             {a.environment.map((p) => (
               <li key={p}>{p}</li>
@@ -189,19 +188,19 @@ export function AdviceBody({
       )}
       {a.ifNotWorking && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">うまくいかないときは</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t14 /* うまくいかないときは */}</h4>
           <p>{a.ifNotWorking}</p>
         </section>
       )}
       {a.consultGuide && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">相談の目安</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t15 /* 相談の目安 */}</h4>
           <p>{a.consultGuide}</p>
         </section>
       )}
       {related.length > 0 && (
         <section>
-          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">声かけの例</h4>
+          <h4 className="text-sm font-bold text-ink/70 dark:text-white/70">{M.t16 /* 声かけの例 */}</h4>
           <ul className="space-y-1">
             {related.slice(0, 5).map((x) => (
               <li key={x.id}>
@@ -212,7 +211,7 @@ export function AdviceBody({
         </section>
       )}
       <FacilityNote caseId={a.id} />
-      {a.draftFields.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">※ 一部は原案から補った内容です（監修前）。</p>}
+      {a.draftFields.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-300">{M.t17 /* ※ 一部は原案から補った内容です（監修前）。 */}</p>}
     </div>
   );
 }

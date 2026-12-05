@@ -1,5 +1,6 @@
 import { isIos, promptInstall, useInstall } from '../lib/install';
 import { Button, Card } from '../ui/kit';
+import { installCardText as M } from '../messages/screens/installCard';
 
 /** アプリとして入れると、全画面で開け、通信がなくても起動しやすい */
 export function InstallCard() {
@@ -8,17 +9,16 @@ export function InstallCard() {
   if (event) {
     return (
       <Card className="flex flex-wrap items-center gap-3">
-        <p className="flex-1 text-sm">ホーム画面に入れると、アプリとして全画面で使えます。</p>
+        <p className="flex-1 text-sm">{M.t01 /* ホーム画面に入れると、アプリとして全画面で使えま… */}</p>
         <Button size="sm" variant="primary" onClick={() => void promptInstall()}>
-          アプリとして入れる
-        </Button>
+          {M.t02 /* アプリとして入れる */}</Button>
       </Card>
     );
   }
   if (isIos()) {
     return (
       <Card>
-        <p className="text-sm">iPad・iPhone では、Safari の共有ボタン（□と↑）から「ホーム画面に追加」を選ぶと、アプリとして使えます。</p>
+        <p className="text-sm">{M.t03 /* iPad・iPhone では、Safari の共… */}</p>
       </Card>
     );
   }

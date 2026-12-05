@@ -166,3 +166,8 @@ export const typeStyle = {
   listening: { icon: '👂', ring: 'ring-listening', bg: 'bg-listening-soft dark:bg-listening/20', fg: 'text-listening dark:text-[#a9c9ef]' },
   redirect: { icon: '↪', ring: 'ring-redirect', bg: 'bg-redirect-soft dark:bg-redirect/20', fg: 'text-redirect dark:text-[#bfe0a0]' },
 } as const;
+
+/** 文言の {0}・{1} … に値を差し込む */
+export function fmt(template: string, ...args: unknown[]): string {
+  return template.replace(/\{(\d+)\}/gu, (_, i: string) => String(args[Number(i)] ?? ''));
+}

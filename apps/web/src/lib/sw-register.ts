@@ -4,6 +4,7 @@
  * - 初回だけ、クロスオリジン分離（WASMのマルチスレッド）を有効にするため1度読み直す
  */
 import { create } from 'zustand';
+import { swRegisterText as M } from '../messages/screens/swRegister';
 
 interface SwState {
   updateWaiting: ServiceWorker | null;
@@ -33,7 +34,7 @@ export function registerServiceWorker(): void {
         });
       });
     })
-    .catch((e: unknown) => console.warn('Service Worker を登録できませんでした', e));
+    .catch((e: unknown) => console.warn(M.t01 /* Service Worker を登録できませんで… */, e));
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!window.crossOriginIsolated && !sessionStorage.getItem(RELOAD_KEY)) {

@@ -6,6 +6,7 @@ import type { CarePoint, PatientContext, PatientHistory, TemplateStat } from '@y
 import type { Patient, PatientTemplateRec } from '../db/types';
 import { DAY } from '../db/store';
 import { store } from './services';
+import { patientContextText as M } from '../messages/screens/patientContext';
 
 export function toTemplate(p: PatientTemplateRec, content: ContentBundle): Template {
   const examples = content.categories.filter((c) => p.categoryIds.includes(c.id)).flatMap((c) => c.examples);
@@ -26,7 +27,7 @@ export function toTemplate(p: PatientTemplateRec, content: ContentBundle): Templ
     expectedUtterances: examples.length ? examples : [p.text],
     expectedUtterancesDraft: false,
     editedFromSource: false,
-    sources: ['患者専用'],
+    sources: [M.t01 /* 患者専用 */],
     review: { reviewer: p.approvedBy, approvedAt: undefined },
     patientId: p.patientId,
   };

@@ -53,3 +53,8 @@ body {
     display: none !important;
   }
 }
+
+/* 暗い配色では警告の赤を明るくして、背景とのコントラストを保つ（P6-22） */
+.dark .text-alert {
+  color: #f4a3a3;
+}

@@ -3,6 +3,7 @@ import { RISK_LABEL } from '@yorisoi/shared';
 import { riskGuide, t } from '../../messages/ja';
 import { Button } from '../../ui/kit';
 import { isEmergency, type Alert } from './session';
+import { emergencyText as M } from '../../messages/screens/emergency';
 
 /** 短い警告音（端末の外へは何も送らない） */
 function beep() {
@@ -42,7 +43,7 @@ export function EmergencyAlert({ alert, onResolve }: { alert: Alert; onResolve: 
   if (!full) {
     return (
       <div role="alert" className="sticky top-14 z-20 mx-auto max-w-3xl rounded-b-2xl bg-amber-500 p-3 text-black shadow-lg">
-        <p className="text-lg font-bold">⚠ {RISK_LABEL[alert.risk]}のようです</p>
+        <p className="text-lg font-bold">⚠ {RISK_LABEL[alert.risk]}{M.t01 /* のようです */}</p>
         <ul className="list-disc pl-5 text-sm">
           {guide.map((g) => (
             <li key={g}>{g}</li>
@@ -65,7 +66,7 @@ export function EmergencyAlert({ alert, onResolve }: { alert: Alert; onResolve: 
       <h2 id="em-title" className="mt-2 text-4xl font-bold">
         ⚠ {RISK_LABEL[alert.risk]}
       </h2>
-      {alert.matches.length > 0 && <p className="mt-2 text-lg">聞き取った言葉：「{alert.matches.join('」「')}」</p>}
+      {alert.matches.length > 0 && <p className="mt-2 text-lg">{M.t02 /* 聞き取った言葉：「 */}{alert.matches.join('」「')}」</p>}
       <ul className="mt-6 space-y-3 text-2xl font-bold">
         {guide.map((g) => (
           <li key={g}>・{g}</li>

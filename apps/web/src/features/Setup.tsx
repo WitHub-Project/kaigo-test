@@ -5,6 +5,7 @@ import { VaultError } from '../db/vault';
 import { detectCapabilities } from '../lib/capabilities';
 import { APP_NAME, t } from '../messages/ja';
 import { Banner, Button, Card, Field, Toggle } from '../ui/kit';
+import { setupText as M } from '../messages/screens/setup';
 
 export function Setup() {
   const afterUnlock = useApp((s) => s.afterUnlock);
@@ -51,7 +52,7 @@ export function Setup() {
         </ul>
       </Card>
       {blocked ? (
-        <Banner tone="alert">このブラウザでは使えません。Chrome・Edge・Safari・Firefox の最新版で開いてください。</Banner>
+        <Banner tone="alert">{M.t01 /* このブラウザでは使えません。Chrome・Edg… */}</Banner>
       ) : (
         <Card>
           <h2 className="mb-3 text-lg font-bold">{t.setup.adminTitle}</h2>

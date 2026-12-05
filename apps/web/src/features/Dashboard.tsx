@@ -7,17 +7,19 @@ import { useLoad } from '../lib/hooks';
 import { can } from '../lib/permissions';
 import { Banner, Card, Chip, Empty, Page } from '../ui/kit';
 import { categoryName } from './support/parts';
+import { dashboardText as M } from '../messages/screens/dashboard';
+import { fmt } from '../messages/ja';
 
 /**
  * 横棒の一覧（1系列なので凡例は付けず、値を行ごとに文字で示す。表として読み上げられる）
  */
-function BarList({ title, rows, unit = '回' }: { title: string; rows: { label: string; value: number; note?: string }[]; unit?: string }) {
+function BarList({ title, rows, unit = M.t01 /* 回 */ }: { title: string; rows: { label: string; value: number; note?: string }[]; unit?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <Card>
       <h2 className="mb-2 font-bold">{title}</h2>
       {rows.length === 0 ? (
-        <Empty>記録がありません</Empty>
+        <Empty>{M.t02 /* 記録がありません */}</Empty>
       ) : (
         <table className="w-full text-sm">
           <caption className="sr-only">{title}</caption>
@@ -90,9 +92,9 @@ export function Dashboard() {
       .sort((a, b) => b.rate - a.rate || b.s.used - a.s.used || (a.s.templateId < b.s.templateId ? -1 : 1))
       .slice(0, 8)
       .map(({ s }) => ({
-        label: c.templates.find((x) => x.id === s.templateId)?.textPlain ?? '（この方のための声かけ）',
+        label: c.templates.find((x) => x.id === s.templateId)?.textPlain ?? M.t03 /* （この方のための声かけ） */,
         value: s.calm,
-        note: `${s.used}回中`,
+        note: fmt(M.t04 /* {0}回中 */, s.used),
       }));
     return {
       byCat: [...byCat.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([id, n]) => ({ label: categoryName(c, id), value: n })),
@@ -106,49 +108,46 @@ export function Dashboard() {
     };
   }, [data, content]);
 
-  if (!can(user, 'dashboard')) return <Page title="振り返り"><Banner tone="alert">見る権限がありません</Banner></Page>;
+  if (!can(user, 'dashboard')) return <Page title={M.t05 /* 振り返り */}><Banner tone="alert">{M.t06 /* 見る権限がありません */}</Banner></Page>;
   return (
-    <Page title="振り返り">
+    <Page title={M.t05 /* 振り返り */}>
       <div className="flex flex-wrap gap-2">
         {patientId && (
           <>
             <Chip selected={scope === 'patient'} onClick={() => setScope('patient')}>
-              選択中の方
-            </Chip>
+              {M.t07 /* 選択中の方 */}</Chip>
             <Chip selected={scope === 'all'} onClick={() => setScope('all')}>
-              全員
-            </Chip>
+              {M.t08 /* 全員 */}</Chip>
           </>
         )}
         {[7, 30, 90].map((d) => (
           <Chip key={d} selected={days === d} onClick={() => setDays(d)}>
-            直近{d}日
-          </Chip>
+            {M.t09 /* 直近 */}{d}{M.t10 /* 日 */}</Chip>
         ))}
       </div>
       {!view ? (
-        <p>読み込んでいます…</p>
+        <p>{M.t11 /* 読み込んでいます… */}</p>
       ) : (
         <>
           <Card className="grid grid-cols-3 gap-2 text-center">
             <div>
               <p className="text-3xl font-bold tabular-nums">{view.sessions}</p>
-              <p className="text-xs">対話</p>
+              <p className="text-xs">{M.t12 /* 対話 */}</p>
             </div>
             <div>
               <p className="text-3xl font-bold tabular-nums">{view.byCat.reduce((n, r) => n + r.value, 0)}</p>
-              <p className="text-xs">訴え</p>
+              <p className="text-xs">{M.t13 /* 訴え */}</p>
             </div>
             <div>
               <p className="text-3xl font-bold tabular-nums">{view.consults}</p>
-              <p className="text-xs">相談（合わなかった {view.noMatch}）</p>
+              <p className="text-xs">{M.t14 /* 相談（合わなかった */}{view.noMatch}）</p>
             </div>
           </Card>
-          <BarList title="訴えの多い場面" rows={view.byCat} />
-          <BarList title="時間帯" rows={view.byTime} />
-          <BarList title="対話のあとの様子" rows={view.outcomes} />
-          <BarList title="落ち着いたことの多い声かけ（2回以上使ったもの）" rows={view.effective} />
-          {view.risks.length > 0 && <BarList title="安全の確認" rows={view.risks} />}
+          <BarList title={M.t15 /* 訴えの多い場面 */} rows={view.byCat} />
+          <BarList title={M.t16 /* 時間帯 */} rows={view.byTime} />
+          <BarList title={M.t17 /* 対話のあとの様子 */} rows={view.outcomes} />
+          <BarList title={M.t18 /* 落ち着いたことの多い声かけ（2回以上使ったもの） */} rows={view.effective} />
+          {view.risks.length > 0 && <BarList title={M.t19 /* 安全の確認 */} rows={view.risks} />}
         </>
       )}
     </Page>

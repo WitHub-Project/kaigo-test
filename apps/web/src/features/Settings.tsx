@@ -13,8 +13,10 @@ import { t } from '../messages/ja';
 import { Banner, Button, Card, Chip, Field, Modal, Page, Select, TextArea } from '../ui/kit';
 import { facilityNoteId } from './FacilityNote';
 import { ModelCard } from './Models';
+import { settingsText as M } from '../messages/screens/settings';
+import { fmt } from '../messages/ja';
 
-const ROLE_LABEL: Record<Role, string> = { admin: '管理者', staff: 'スタッフ', family: '家族' };
+const ROLE_LABEL: Record<Role, string> = { admin: M.t01 /* 管理者 */, staff: M.t02 /* スタッフ */, family: M.t03 /* 家族 */ };
 
 export function Settings() {
   const { user, settings, updateSettings, content } = useApp();
@@ -34,60 +36,60 @@ export function Settings() {
   const isAdmin = user?.role === 'admin';
 
   return (
-    <Page title="設定">
+    <Page title={M.t04 /* 設定 */}>
       {msg && <Banner tone="ok">{msg}</Banner>}
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">表示</h2>
+        <h2 className="text-lg font-bold">{M.t05 /* 表示 */}</h2>
         <Select
-          label="配色"
+          label={M.t06 /* 配色 */}
           value={settings.theme}
           onChange={(v) => void save({ theme: v })}
           options={[
-            { value: 'system', label: '端末に合わせる' },
-            { value: 'light', label: '明るい' },
-            { value: 'dark', label: '暗い（夜勤向け）' },
+            { value: 'system', label: M.t07 /* 端末に合わせる */ },
+            { value: 'light', label: M.t08 /* 明るい */ },
+            { value: 'dark', label: M.t09 /* 暗い（夜勤向け） */ },
           ]}
         />
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">聞き取り</h2>
+        <h2 className="text-lg font-bold">{M.t10 /* 聞き取り */}</h2>
         <Select
-          label="「話す（介護者）」ボタン"
+          label={M.t11 /* 「話す（介護者）」ボタン */}
           value={settings.talkMode}
           onChange={(v) => void save({ talkMode: v })}
           options={[
-            { value: 'hold', label: '押している間だけ' },
-            { value: 'toggle', label: 'タップで切り替え' },
+            { value: 'hold', label: M.t12 /* 押している間だけ */ },
+            { value: 'toggle', label: M.t13 /* タップで切り替え */ },
           ]}
         />
         <Select
-          label="「アシスト（復唱）」ボタン"
+          label={M.t14 /* 「アシスト（復唱）」ボタン */}
           value={settings.assistMode}
           onChange={(v) => void save({ assistMode: v })}
           options={[
-            { value: 'hold', label: '押している間だけ' },
-            { value: 'toggle', label: 'タップで切り替え' },
+            { value: 'hold', label: M.t12 /* 押している間だけ */ },
+            { value: 'toggle', label: M.t13 /* タップで切り替え */ },
           ]}
         />
         <Select
-          label="話の区切り（無音の長さ）"
+          label={M.t15 /* 話の区切り（無音の長さ） */}
           value={String(settings.endSilenceMs)}
           onChange={(v) => void save({ endSilenceMs: Number(v) })}
-          options={[600, 800, 1000, 1300].map((ms) => ({ value: String(ms), label: `${(ms / 1000).toFixed(1)}秒${ms === 800 ? '（標準）' : ms > 800 ? '（ゆっくり話す方に）' : '（短め）'}` }))}
+          options={[600, 800, 1000, 1300].map((ms) => ({ value: String(ms), label: fmt(M.t16 /* {0}秒{1} */, (ms / 1000).toFixed(1), ms === 800 ? M.silenceStandard : ms > 800 ? M.silenceSlow : M.silenceShort) }))}
         />
         <Select
-          label="マイク"
+          label={M.t17 /* マイク */}
           value={settings.micDeviceId ?? ''}
           onChange={(v) => void save({ micDeviceId: v || undefined })}
-          options={[{ value: '', label: '既定のマイク' }, ...mics.map((m, i) => ({ value: m.deviceId, label: m.label || `マイク ${i + 1}` }))]}
+          options={[{ value: '', label: M.t18 /* 既定のマイク */ }, ...mics.map((m, i) => ({ value: m.deviceId, label: m.label || fmt(M.t19 /* マイク {0} */, i + 1) }))]}
         />
-        <p className="text-xs text-ink/75 dark:text-white/75">音声は端末の中で文字にし、録音は保存しません。</p>
+        <p className="text-xs text-ink/75 dark:text-white/75">{M.t20 /* 音声は端末の中で文字にし、録音は保存しません。 */}</p>
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">クイック入力のボタン</h2>
+        <h2 className="text-lg font-bold">{M.t21 /* クイック入力のボタン */}</h2>
         <div className="flex flex-wrap gap-2">
           {c.categories
             .filter((x) => !x.emergency)
@@ -111,21 +113,20 @@ export function Settings() {
             })}
         </div>
         <Button size="sm" variant="ghost" onClick={() => void save({ quickButtons: c.quickButtons })}>
-          はじめの並びに戻す
-        </Button>
+          {M.t22 /* はじめの並びに戻す */}</Button>
       </Card>
 
       <ModelCard />
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">安全</h2>
+        <h2 className="text-lg font-bold">{M.t23 /* 安全 */}</h2>
         <Select
-          label="自動ロック（操作がないとき）"
+          label={M.t24 /* 自動ロック（操作がないとき） */}
           value={String(settings.autoLockMinutes)}
           onChange={(v) => void save({ autoLockMinutes: Number(v) })}
-          options={[1, 3, 5, 10, 15].map((m) => ({ value: String(m), label: `${m}分` }))}
+          options={[1, 3, 5, 10, 15].map((m) => ({ value: String(m), label: fmt(M.t25 /* {0}分 */, m) }))}
         />
-        <p className="text-xs text-ink/75 dark:text-white/75">聞き取り中は自動ロックしません。</p>
+        <p className="text-xs text-ink/75 dark:text-white/75">{M.t26 /* 聞き取り中は自動ロックしません。 */}</p>
         <ChangePin />
       </Card>
 
@@ -133,56 +134,53 @@ export function Settings() {
 
       {isAdmin && (
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">保存期間</h2>
+          <h2 className="text-lg font-bold">{M.t27 /* 保存期間 */}</h2>
           <Select
-            label="発話の文字・相談の記録を残す期間"
+            label={M.t28 /* 発話の文字・相談の記録を残す期間 */}
             value={String(settings.retentionDays)}
             onChange={(v) => void save({ retentionDays: Number(v) })}
-            options={[30, 90, 180, 365].map((d) => ({ value: String(d), label: `${d}日` }))}
+            options={[30, 90, 180, 365].map((d) => ({ value: String(d), label: fmt(M.t29 /* {0}日 */, d) }))}
           />
-          <p className="text-xs text-ink/75 dark:text-white/75">期間を過ぎた記録は起動時に消します（虐待の疑いなど、削除できない記録は残ります）。</p>
+          <p className="text-xs text-ink/75 dark:text-white/75">{M.t30 /* 期間を過ぎた記録は起動時に消します（虐待の疑いな… */}</p>
           <Button
             size="sm"
             onClick={async () => {
               const r = await store.applyRetention(settings.retentionDays, Date.now());
               await store.audit.append(user!.id, 'retention', undefined, JSON.stringify(r));
-              setMsg(`古い記録を消しました（発話 ${r.utterances}件、相談 ${r.consultLogs}件、対話 ${r.sessions}件）`);
+              setMsg(fmt(M.t31 /* 古い記録を消しました（発話 {0}件、相談 {1… */, r.utterances, r.consultLogs, r.sessions));
             }}
           >
-            今すぐ整理する
-          </Button>
+            {M.t32 /* 今すぐ整理する */}</Button>
         </Card>
       )}
 
       {can(user, 'facility-settings') && <FacilityNotes />}
 
       <Card className="space-y-2">
-        <h2 className="text-lg font-bold">記録</h2>
+        <h2 className="text-lg font-bold">{M.t33 /* 記録 */}</h2>
         {can(user, 'backup') && (
           <Link to="/backup" className="block font-bold text-brand underline dark:text-[#9fd1bf]">
-            書き出し・読み込み（バックアップ）
-          </Link>
+            {M.t34 /* 書き出し・読み込み（バックアップ） */}</Link>
         )}
         {can(user, 'nomatch-export') && <NoMatchExport />}
         {can(user, 'audit') && <AuditView />}
       </Card>
 
       <Card className="space-y-2">
-        <h2 className="text-lg font-bold">この端末</h2>
+        <h2 className="text-lg font-bold">{M.t35 /* この端末 */}</h2>
         {storage && (
           <p className="text-sm">
-            使用量 {formatBytes(storage.usage)}／{formatBytes(storage.quota)}
-            {storage.persisted ? '保存は永続化されています' : '保存は永続化されていません'}
-            {storage.low && <span className="block text-alert">空きが少なくなっています</span>}
+            {M.t36 /* 使用量 */}{formatBytes(storage.usage)}／{formatBytes(storage.quota)}
+            {storage.persisted ? M.t37 /* 保存は永続化されています */ : M.t38 /* 保存は永続化されていません */}
+            {storage.low && <span className="block text-alert">{M.t39 /* 空きが少なくなっています */}</span>}
           </p>
         )}
         {storage && !storage.persisted && (
           <Button size="sm" onClick={() => void requestPersistence().then(() => storageStatus().then(setStorage))}>
-            永続化を求める
-          </Button>
+            {M.t40 /* 永続化を求める */}</Button>
         )}
         <details>
-          <summary className="cursor-pointer text-sm font-bold">動作環境</summary>
+          <summary className="cursor-pointer text-sm font-bold">{M.t41 /* 動作環境 */}</summary>
           <ul className="mt-2 space-y-1 text-sm">
             {detectCapabilities().map((x) => (
               <li key={x.id}>
@@ -195,20 +193,18 @@ export function Settings() {
       </Card>
 
       <Card className="space-y-1 text-sm">
-        <h2 className="text-lg font-bold">このアプリについて</h2>
+        <h2 className="text-lg font-bold">{M.t42 /* このアプリについて */}</h2>
         <p>
-          コンテンツの版 {c.contentVersion}（{c.channel === 'demo' ? 'デモ・監修前の原案を含む' : '監修済み'}）
-          {content.verified ? '・署名を確認済み' : ''}
+          {M.t43 /* コンテンツの版 */}{c.contentVersion}（{c.channel === 'demo' ? M.t44 /* デモ・監修前の原案を含む */ : M.t45 /* 監修済み */}）
+          {content.verified ? M.t46 /* ・署名を確認済み */ : ''}
         </p>
         <p>
           <Link to="/help" className="font-bold text-brand underline dark:text-[#9fd1bf]">
-            使い方とよくある質問
-          </Link>
+            {M.t47 /* 使い方とよくある質問 */}</Link>
         </p>
         <p>
           <a className="underline" href={`${import.meta.env.BASE_URL}licenses.html`}>
-            ライセンス
-          </a>
+            {M.t48 /* ライセンス */}</a>
         </p>
       </Card>
     </Page>
@@ -225,9 +221,8 @@ function ChangePin() {
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
-        PINを変える
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="PINを変える">
+        {M.t49 /* PINを変える */}</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={M.t49 /* PINを変える */}>
         <form
           className="space-y-3"
           onSubmit={async (e) => {
@@ -245,9 +240,9 @@ function ChangePin() {
             }
           }}
         >
-          <Field label="今のPIN" type="password" inputMode="numeric" value={oldPin} onChange={(e) => setOld(e.target.value)} />
-          <Field label="新しいPIN（6桁以上）" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} />
-          <Field label="新しいPIN（もう一度）" type="password" inputMode="numeric" value={pin2} onChange={(e) => setPin2(e.target.value)} />
+          <Field label={M.t50 /* 今のPIN */} type="password" inputMode="numeric" value={oldPin} onChange={(e) => setOld(e.target.value)} />
+          <Field label={M.t51 /* 新しいPIN（6桁以上） */} type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} />
+          <Field label={M.t52 /* 新しいPIN（もう一度） */} type="password" inputMode="numeric" value={pin2} onChange={(e) => setPin2(e.target.value)} />
           {err && <Banner tone="alert">{err}</Banner>}
           <Button type="submit" variant="primary">
             {t.common.save}
@@ -279,38 +274,35 @@ function Users() {
   };
   return (
     <Card className="space-y-3">
-      <h2 className="text-lg font-bold">利用者</h2>
+      <h2 className="text-lg font-bold">{M.t53 /* 利用者 */}</h2>
       <ul className="divide-y divide-black/5 dark:divide-white/10">
         {users?.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center gap-2 py-2">
             <span className="flex-1">
               {u.displayName}（{ROLE_LABEL[u.role]}）
-              {u.role === 'family' && <span className="block text-xs">見られる方：{patients?.filter((p) => u.patientIds.includes(p.id)).map((p) => p.callName).join('、') || 'なし'}</span>}
+              {u.role === 'family' && <span className="block text-xs">{M.t54 /* 見られる方： */}{patients?.filter((p) => u.patientIds.includes(p.id)).map((p) => p.callName).join('、') || M.t55 /* なし */}</span>}
             </span>
             <Button size="sm" variant="ghost" onClick={() => setOpen({ reset: u })}>
-              PINを再設定
-            </Button>
+              {M.t56 /* PINを再設定 */}</Button>
             {u.id !== user?.id && (
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={async () => {
-                  if (!window.confirm(`${u.displayName}さんを利用者から外します。よろしいですか？`)) return;
+                  if (!window.confirm(fmt(M.t57 /* {0}さんを利用者から外します。よろしいですか？ */, u.displayName))) return;
                   await store.vault.removeUser(u.id);
                   await store.audit.append(user!.id, 'user-remove', u.id);
                   reload();
                 }}
               >
-                外す
-              </Button>
+                {M.t58 /* 外す */}</Button>
             )}
           </li>
         ))}
       </ul>
       <Button size="sm" variant="primary" onClick={() => setOpen('add')}>
-        ＋ 利用者を追加
-      </Button>
-      <Modal open={open !== null} onClose={close} title={open === 'add' ? '利用者を追加' : 'PINを再設定'}>
+        {M.t59 /* ＋ 利用者を追加 */}</Button>
+      <Modal open={open !== null} onClose={close} title={open === 'add' ? M.t60 /* 利用者を追加 */ : M.t56 /* PINを再設定 */}>
         <form
           className="space-y-3"
           onSubmit={async (e) => {
@@ -332,16 +324,16 @@ function Users() {
         >
           {open === 'add' && (
             <>
-              <Field label="お名前（表示用）" value={name} onChange={(e) => setName(e.target.value)} required />
+              <Field label={M.t61 /* お名前（表示用） */} value={name} onChange={(e) => setName(e.target.value)} required />
               <Select
-                label="役割"
+                label={M.t62 /* 役割 */}
                 value={role}
                 onChange={setRole}
                 options={(['staff', 'family', 'admin'] as const).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
               />
               {role === 'family' && (
                 <fieldset>
-                  <legend className="mb-1 text-sm font-bold">見られる方</legend>
+                  <legend className="mb-1 text-sm font-bold">{M.t63 /* 見られる方 */}</legend>
                   <div className="flex flex-wrap gap-2">
                     {patients?.map((p) => (
                       <Chip key={p.id} selected={pids.includes(p.id)} onClick={() => setPids(pids.includes(p.id) ? pids.filter((x) => x !== p.id) : [...pids, p.id])}>
@@ -353,8 +345,8 @@ function Users() {
               )}
             </>
           )}
-          <Field label="新しいPIN（6桁以上）" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="new-password" required />
-          <Field label="あなた（管理者）のPIN" type="password" inputMode="numeric" value={adminPin} onChange={(e) => setAdminPin(e.target.value)} autoComplete="off" required />
+          <Field label={M.t51 /* 新しいPIN（6桁以上） */} type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="new-password" required />
+          <Field label={M.t64 /* あなた（管理者）のPIN */} type="password" inputMode="numeric" value={adminPin} onChange={(e) => setAdminPin(e.target.value)} autoComplete="off" required />
           {err && <Banner tone="alert">{err}</Banner>}
           <Button type="submit" variant="primary">
             {t.common.save}
@@ -371,9 +363,9 @@ function FacilityNotes() {
   const [text, setText] = useState<string | null>(null);
   return (
     <Card className="space-y-3">
-      <h2 className="text-lg font-bold">施設のメモ</h2>
-      <p className="text-xs text-ink/75 dark:text-white/75">緊急時の連絡先や施設の方針など。この端末の中にだけ保存します。</p>
-      <TextArea label="内容" value={text ?? cur?.text ?? ''} onChange={setText} rows={4} />
+      <h2 className="text-lg font-bold">{M.t65 /* 施設のメモ */}</h2>
+      <p className="text-xs text-ink/75 dark:text-white/75">{M.t66 /* 緊急時の連絡先や施設の方針など。この端末の中にだ… */}</p>
+      <TextArea label={M.t67 /* 内容 */} value={text ?? cur?.text ?? ''} onChange={setText} rows={4} />
       <Button
         size="sm"
         variant="primary"
@@ -403,8 +395,7 @@ function NoMatchExport() {
         await store.audit.append(user!.id, 'export', undefined, 'nomatch');
       }}
     >
-      合う声かけがなかった記録を書き出す（CSV・発話の文字なし）
-    </Button>
+      {M.t68 /* 合う声かけがなかった記録を書き出す（CSV・発話… */}</Button>
   );
 }
 
@@ -414,20 +405,19 @@ function AuditView() {
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
-        監査ログを見る
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="監査ログ" wide>
+        {M.t69 /* 監査ログを見る */}</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={M.t70 /* 監査ログ */} wide>
         {!data ? (
           t.common.loading
         ) : (
           <>
-            <Banner tone={data.verify.ok ? 'ok' : 'alert'}>{data.verify.ok ? '改ざんは見つかりませんでした' : `${data.verify.brokenAt}件目以降が改ざんされている可能性があります`}</Banner>
+            <Banner tone={data.verify.ok ? 'ok' : 'alert'}>{data.verify.ok ? M.t71 /* 改ざんは見つかりませんでした */ : fmt(M.t72 /* {0}件目以降が改ざんされている可能性があります */, data.verify.brokenAt)}</Banner>
             <table className="mt-3 w-full text-sm">
               <thead>
                 <tr className="text-left">
-                  <th>日時</th>
-                  <th>利用者</th>
-                  <th>操作</th>
+                  <th>{M.t73 /* 日時 */}</th>
+                  <th>{M.t53 /* 利用者 */}</th>
+                  <th>{M.t74 /* 操作 */}</th>
                 </tr>
               </thead>
               <tbody>

@@ -3,6 +3,8 @@
  */
 import { importVerifyKey, sha256Hex, verifyJson } from '@yorisoi/crypto';
 import { ContentBundleSchema, EmbeddingIndexSchema, type ContentBundle, type EmbeddingIndex } from '@yorisoi/content-schema';
+import { contentText as M } from '../messages/screens/content';
+import { fmt } from '../messages/ja';
 
 export interface ReleaseManifest {
   version: 1;
@@ -32,29 +34,29 @@ const base = () => import.meta.env.BASE_URL;
 
 async function fetchVerified(path: string, manifest: ReleaseManifest): Promise<Uint8Array> {
   const entry = manifest.files.find((f) => f.path === path);
-  if (!entry) throw new ContentIntegrityError(`${path} が manifest にありません`);
+  if (!entry) throw new ContentIntegrityError(fmt(M.t01 /* {0} が manifest にありません */, path));
   const r = await fetch(`${base()}content/${path}`);
-  if (!r.ok) throw new ContentIntegrityError(`${path} を読み込めませんでした（${r.status}）`);
+  if (!r.ok) throw new ContentIntegrityError(fmt(M.t02 /* {0} を読み込めませんでした（{1}） */, path, r.status));
   const bytes = new Uint8Array(await r.arrayBuffer());
-  if ((await sha256Hex(bytes)) !== entry.sha256) throw new ContentIntegrityError(`${path} のハッシュが一致しません`);
+  if ((await sha256Hex(bytes)) !== entry.sha256) throw new ContentIntegrityError(fmt(M.t03 /* {0} のハッシュが一致しません */, path));
   return bytes;
 }
 
 export async function loadContent(): Promise<LoadedContent> {
   const r = await fetch(`${base()}content/content-manifest.json`);
-  if (!r.ok) throw new ContentIntegrityError('コンテンツの一覧を読み込めませんでした');
+  if (!r.ok) throw new ContentIntegrityError(M.t04 /* コンテンツの一覧を読み込めませんでした */);
   const { manifest, signature } = (await r.json()) as { manifest: ReleaseManifest; signature: string };
   let verified = false;
   if (__CONTENT_PUBLIC_KEY__) {
     const key = await importVerifyKey(__CONTENT_PUBLIC_KEY__);
-    if (!(await verifyJson(key, manifest, signature))) throw new ContentIntegrityError('コンテンツの署名を確かめられませんでした');
+    if (!(await verifyJson(key, manifest, signature))) throw new ContentIntegrityError(M.t05 /* コンテンツの署名を確かめられませんでした */);
     verified = true;
   } else if (!import.meta.env.DEV) {
-    throw new ContentIntegrityError('署名を確かめる鍵がありません');
+    throw new ContentIntegrityError(M.t06 /* 署名を確かめる鍵がありません */);
   }
   const json = new TextDecoder().decode(await fetchVerified('content.json', manifest));
   const bundle = ContentBundleSchema.parse(JSON.parse(json));
-  if (bundle.contentVersion !== manifest.contentVersion) throw new ContentIntegrityError('コンテンツの版が一致しません');
+  if (bundle.contentVersion !== manifest.contentVersion) throw new ContentIntegrityError(M.t07 /* コンテンツの版が一致しません */);
   let embeddings: LoadedContent['embeddings'] = null;
   if (manifest.files.some((f) => f.path === 'embeddings.bin')) {
     const idx = EmbeddingIndexSchema.parse(JSON.parse(new TextDecoder().decode(await fetchVerified('embeddings.json', manifest))));

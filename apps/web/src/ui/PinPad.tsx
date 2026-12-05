@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from './kit';
+import { pinPadText as M } from '../messages/screens/pinPad';
 
 /** PIN の入力（大きなボタン。キーボードの数字も使える） */
 export function PinPad({ onSubmit, busy, label, minLength = 6 }: { onSubmit: (pin: string) => void; busy?: boolean; label: string; minLength?: number }) {
@@ -30,21 +31,20 @@ export function PinPad({ onSubmit, busy, label, minLength = 6 }: { onSubmit: (pi
         />
       </label>
       <p id="pin-help" className="sr-only">
-        {minLength}桁以上の数字
-      </p>
+        {minLength}{M.t01 /* 桁以上の数字 */}</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
           <Button key={d} size="lg" onClick={() => press(d)}>
             {d}
           </Button>
         ))}
-        <Button size="lg" variant="ghost" onClick={() => setPin((p) => p.slice(0, -1))} aria-label="1文字消す">
+        <Button size="lg" variant="ghost" onClick={() => setPin((p) => p.slice(0, -1))} aria-label={M.t02 /* 1文字消す */}>
           ⌫
         </Button>
         <Button size="lg" onClick={() => press('0')}>
           0
         </Button>
-        <Button size="lg" variant="primary" type="submit" disabled={busy || pin.length < minLength} aria-label="決定">
+        <Button size="lg" variant="primary" type="submit" disabled={busy || pin.length < minLength} aria-label={M.t03 /* 決定 */}>
           ✓
         </Button>
       </div>

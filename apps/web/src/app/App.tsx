@@ -20,6 +20,7 @@ import { APP_NAME, t } from '../messages/ja';
 import { Banner, Button, DemoBanner } from '../ui/kit';
 import { store } from './services';
 import { useApp } from './state';
+import { appText as M } from '../messages/screens/app';
 
 /** 配色（8.1）：端末に合わせる・明るい・暗い */
 function useTheme() {
@@ -67,10 +68,9 @@ function UpdateBanner() {
   if (!waiting || busy) return null;
   return (
     <Banner tone={safety ? 'alert' : 'info'} className="no-print m-2">
-      {safety ? '安全に関わる更新があります。' : '新しい版があります。次に開いたときに切り替わります。'}{' '}
+      {safety ? M.t01 /* 安全に関わる更新があります。 */ : M.t02 /* 新しい版があります。次に開いたときに切り替わりま… */}{' '}
       <button type="button" className="font-bold underline" onClick={applyUpdateNow}>
-        今すぐ更新
-      </button>
+        {M.t03 /* 今すぐ更新 */}</button>
     </Banner>
   );
 }
@@ -78,7 +78,7 @@ function UpdateBanner() {
 const NAV = [
   { to: '/', label: t.nav.home, icon: '🏠', end: true },
   { to: '/patients', label: t.nav.patients, icon: '👥' },
-  { to: '/consult', label: '相談', icon: '💬' },
+  { to: '/consult', label: M.t04 /* 相談 */, icon: '💬' },
   { to: '/history', label: t.nav.history, icon: '🗂️' },
   { to: '/settings', label: t.nav.settings, icon: '⚙️' },
 ];
@@ -90,7 +90,7 @@ function BottomNav() {
   return (
     <nav
       className="no-print fixed inset-x-0 bottom-0 z-10 flex border-t border-black/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-white/10 dark:bg-[#121816]/95"
-      aria-label="メニュー"
+      aria-label={M.t05 /* メニュー */}
     >
       {NAV.map((n) => (
         <NavLink
@@ -137,7 +137,7 @@ function TopBar() {
   return (
     <header className="no-print flex items-center justify-between px-4 pt-3">
       <h1 className="text-xl font-bold text-brand dark:text-[#9fd1bf]">{APP_NAME}</h1>
-      <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}さん</span>
+      <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}{M.t06 /* さん */}</span>
     </header>
   );
 }
@@ -190,18 +190,16 @@ export function App() {
       return (
         <main className="grid min-h-dvh place-items-center p-6">
           <p className="text-xl text-brand dark:text-[#9fd1bf]" role="status">
-            {APP_NAME}を準備しています…
-          </p>
+            {APP_NAME}{M.t07 /* を準備しています… */}</p>
         </main>
       );
     case 'error':
       return (
         <main className="mx-auto max-w-xl space-y-4 p-6">
           <h1 className="text-2xl font-bold">{APP_NAME}</h1>
-          <Banner tone="alert">起動できませんでした：{error}</Banner>
+          <Banner tone="alert">{M.t08 /* 起動できませんでした： */}{error}</Banner>
           <Button variant="primary" onClick={() => window.location.reload()}>
-            読み直す
-          </Button>
+            {M.t09 /* 読み直す */}</Button>
         </main>
       );
     case 'private':
@@ -209,9 +207,8 @@ export function App() {
         <main className="mx-auto max-w-xl space-y-4 p-6">
           <h1 className="text-2xl font-bold">{APP_NAME}</h1>
           <Banner tone="warn">
-            プライベートブラウズ（シークレットモード）のようです。この状態では、閉じると記録がすべて消えます。ふだんのウィンドウで開いてください。
-          </Banner>
-          <Button onClick={ignorePrivate}>このまま試す（記録は残りません）</Button>
+            {M.t10 /* プライベートブラウズ（シークレットモード）のよう… */}</Banner>
+          <Button onClick={ignorePrivate}>{M.t11 /* このまま試す（記録は残りません） */}</Button>
         </main>
       );
     case 'setup':

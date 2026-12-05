@@ -4,6 +4,7 @@
  */
 import { decryptBackup, encryptBackup, fromUtf8, readBackupHeader, utf8 } from '@yorisoi/crypto';
 import type { DataStore } from '../db/store';
+import { backupFileText as M } from '../messages/screens/backupFile';
 
 export const BACKUP_PAYLOAD = 'export-v1';
 const STORES = [
@@ -28,7 +29,7 @@ export interface BackupData {
 }
 
 export async function exportBackup(store: DataStore, passphrase: string, now: Date): Promise<Blob> {
-  if (passphrase.length < 8) throw new Error('合言葉は8文字以上にしてください');
+  if (passphrase.length < 8) throw new Error(M.t01 /* 合言葉は8文字以上にしてください */);
   const stores = {} as BackupData['stores'];
   for (const name of STORES) stores[name] = (await store[name].all()) as { id: string }[];
   const data: BackupData = { version: 1, exportedAt: now.toISOString(), stores };
@@ -44,9 +45,9 @@ export function backupInfo(bytes: Uint8Array): { createdAt: string; payload: str
 /** 同じ ID の記録は上書きする（書き出したあとの変更は、読み込んだ内容で置き換わる） */
 export async function importBackup(store: DataStore, passphrase: string, bytes: Uint8Array): Promise<Record<StoreName, number>> {
   const { header, plaintext } = await decryptBackup(passphrase, bytes);
-  if (header.payload !== BACKUP_PAYLOAD) throw new Error('このアプリのバックアップではありません');
+  if (header.payload !== BACKUP_PAYLOAD) throw new Error(M.t02 /* このアプリのバックアップではありません */);
   const data = JSON.parse(fromUtf8(plaintext)) as BackupData;
-  if (data.version !== 1) throw new Error('対応していない形式です');
+  if (data.version !== 1) throw new Error(M.t03 /* 対応していない形式です */);
   const counts = {} as Record<StoreName, number>;
   for (const name of STORES) {
     const rows = data.stores[name] ?? [];
