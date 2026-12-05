@@ -25,7 +25,7 @@ for (const [license, pkgs] of Object.entries(data)) {
   for (const p of pkgs) {
     const versions = Array.isArray(p.versions) ? p.versions.join(', ') : (p.version ?? '');
     rows.push({ name: p.name, versions, license });
-    if (DENY.test(license) && !/LGPL/i.test(license)) violations.push(`${p.name}@${versions}: ${license}`);
+    if (!allowed(license)) violations.push(`${p.name}@${versions}: ${license}`);
   }
 }
 rows.sort((a, b) => a.name.localeCompare(b.name));
