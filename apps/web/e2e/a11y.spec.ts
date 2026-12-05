@@ -23,6 +23,8 @@ for (const dark of [false, true]) {
     await check(page, '聞き取り');
     await page.getByRole('button', { name: '終了' }).click();
     await page.getByRole('button', { name: '評価せずに終える' }).click();
+    // 記録を保存し終えるとホームへ戻る。戻る前に次の画面へ移ると、あとからホームへ戻されてしまう
+    await expect(page.getByRole('button', { name: /聞き取り開始/ })).toBeVisible();
     for (const [link, name] of [
       ['/patients', '患者'],
       ['/consult', '相談'],
