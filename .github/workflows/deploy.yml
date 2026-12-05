@@ -44,6 +44,18 @@ jobs:
         run: pnpm build
         env:
           BASE_PATH: /kaigo-test/
+      - name: 検査（lint・型・単体テスト）
+        run: pnpm lint && pnpm typecheck && pnpm test
+      - name: E2E のブラウザ
+        run: pnpm --filter @yorisoi/web exec playwright install --with-deps chromium firefox webkit
+      - name: E2E（chromium・mobile・firefox・webkit）
+        run: pnpm --filter @yorisoi/web e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-results
+          path: apps/web/test-results
+          retention-days: 7
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -13,7 +13,12 @@ export default defineConfig({
     timezoneId: 'Asia/Tokyo',
     serviceWorkers: 'block',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: /speech.spec/u },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: /speech.spec/u },
+    { name: 'webkit', use: { ...devices['iPad (gen 7) landscape'] }, testIgnore: /speech.spec/u },
+  ],
   webServer: {
     command: 'pnpm exec vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173/kaigo-test/',
