@@ -8,7 +8,7 @@ const DENY = /\b(A?GPL|SSPL|EUPL|CC-BY-NC|CC-BY-SA|OSL|RPL|Commons-Clause|BUSL)\
 function list(prodOnly) {
   const args = ['licenses', 'list', '--json', '--recursive'];
   if (prodOnly) args.push('--prod');
-  let out = '';
+  let out;
   try {
     out = execFileSync('pnpm', args, { encoding: 'utf8', shell: process.platform === 'win32' });
   } catch (e) {

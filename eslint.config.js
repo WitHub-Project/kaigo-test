@@ -49,7 +49,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['tools/**/*.ts', 'scripts/**/*.{js,ts}'],
+    files: ['tools/**/*.ts', 'scripts/**/*.{js,mjs,ts}'],
     rules: { 'no-console': 'off' },
   },
 );
