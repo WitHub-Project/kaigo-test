@@ -230,9 +230,18 @@ importers:
 
   tools/eval:
     dependencies:
+      '@yorisoi/content-compiler':
+        specifier: workspace:*
+        version: link:../content-compiler
+      '@yorisoi/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@yorisoi/ml':
         specifier: workspace:*
         version: link:../../packages/ml
+      '@yorisoi/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       onnxruntime-web:
         specifier: ^1.31.1
         version: 1.31.1
