@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/content-rules",
+  "private": true,
+  "version": "0.1.0",
+  "description": "応対ルール（仕様第2章）の機械検査",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

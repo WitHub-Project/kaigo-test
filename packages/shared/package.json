@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "共通の型・定数（ID・時間帯・Clock）",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

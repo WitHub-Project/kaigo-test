@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/content-compiler",
+  "private": true,
+  "version": "0.1.0",
+  "description": "一覧xlsx → 検査済みコンテンツJSON・埋め込み・署名付きmanifest",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

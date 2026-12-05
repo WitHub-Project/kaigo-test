@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/engine",
+  "private": true,
+  "version": "0.1.0",
+  "description": "判断型AI（分類・採点・選択。文は生成しない）",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+# 生成物
+content/build/
+apps/web/public/models/
+apps/web/public/content/
+.cache/
+test-results/
+playwright-report/
+# ローカル設定
+.env
+.env.*
+.claude/settings.local.json

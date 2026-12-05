@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/crypto",
+  "private": true,
+  "version": "0.1.0",
+  "description": "端末内データの暗号化ユーティリティ（Web Crypto + Argon2id）",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

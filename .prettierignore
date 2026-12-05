@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+content/build
+apps/web/public/models
+apps/web/public/content
+dist
+coverage
+*.md

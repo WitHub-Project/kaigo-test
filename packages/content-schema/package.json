@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/content-schema",
+  "private": true,
+  "version": "0.1.0",
+  "description": "配信コンテンツのスキーマ（zod）",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

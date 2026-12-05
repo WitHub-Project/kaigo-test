@@ -1,0 +1,15 @@
+{
+  "name": "@yorisoi/eval",
+  "private": true,
+  "version": "0.1.0",
+  "description": "評価ハーネス（分類正解率・相談の的中率・CER・遅延）",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

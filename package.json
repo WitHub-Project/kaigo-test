@@ -1,0 +1,33 @@
+{
+  "name": "yorisoi-note",
+  "private": true,
+  "version": "0.1.0",
+  "description": "寄り添いノート：認知症ケアの声かけ支援（ブラウザ版・端末内AI）",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @yorisoi/web build",
+    "dev": "pnpm --filter @yorisoi/web dev",
+    "content:build": "pnpm --filter @yorisoi/content-compiler build-content",
+    "models:fetch": "pnpm --filter @yorisoi/content-compiler fetch-models"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
