@@ -285,8 +285,14 @@ export type ContentBundle = z.infer<typeof ContentBundleSchema>;
 
 /** 埋め込みの索引（ベクトル本体は別のバイナリ） */
 export const EmbeddingIndexSchema = z.object({
+  /** 対応するコンテンツの版 */
+  contentVersion: z.string(),
   model: z.string(),
   dim: z.number().int(),
+  /** 行ごとの尺度（float32 × rows）に続けて int8 × rows × dim を並べる */
+  format: z.literal("int8-rowscale"),
+  /** 埋め込んだ文（デバッグ・照合用。行と同じ順） */
+  texts: z.array(z.string()).optional(),
   /** 'template' | 'advice' | 'category' ごとの、ID→[開始行, 行数] */
   entries: z.array(
     z.object({

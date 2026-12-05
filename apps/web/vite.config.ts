@@ -3,12 +3,16 @@ import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { copyFileSync, mkdirSync, existsSync } from 'node:fs';
+import { copyFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const base = process.env.BASE_PATH ?? '/kaigo-test/';
+
+/** コンテンツの署名を確かめる公開鍵（pnpm content:build が作る。P2-14・ADR-0006） */
+const keyPath = resolve(__dirname, '../../content/build/content-public-key.json');
+const contentPublicKey = existsSync(keyPath) ? readFileSync(keyPath, 'utf8') : 'null';
 
 /**
  * 本番ビルドだけに CSP を <meta> で入れる（GitHub Pages はヘッダーを設定できない：ADR-0006）。
@@ -59,6 +63,9 @@ function copyOrt(): Plugin {
 
 export default defineConfig({
   base,
+  define: {
+    __CONTENT_PUBLIC_KEY__: contentPublicKey,
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -87,7 +94,7 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,json,wasm}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,json,wasm,bin}'],
         globIgnores: ['models/**'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         rollupFormat: 'iife',

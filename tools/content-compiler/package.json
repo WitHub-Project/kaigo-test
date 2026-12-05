@@ -17,8 +17,11 @@
   "dependencies": {
     "@yorisoi/content-rules": "workspace:*",
     "@yorisoi/content-schema": "workspace:*",
+    "@yorisoi/crypto": "workspace:*",
+    "@yorisoi/ml": "workspace:*",
     "@yorisoi/shared": "workspace:*",
     "exceljs": "^4.4.0",
+    "onnxruntime-web": "^1.31.1",
     "zod": "^4.6.7"
   }
 }

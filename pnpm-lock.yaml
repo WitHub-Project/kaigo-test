@@ -147,7 +147,27 @@ importers:
         specifier: ^4.13.0
         version: 4.13.0
 
-  packages/engine: {}
+  packages/engine:
+    dependencies:
+      '@yorisoi/content-rules':
+        specifier: workspace:*
+        version: link:../content-rules
+      '@yorisoi/content-schema':
+        specifier: workspace:*
+        version: link:../content-schema
+      '@yorisoi/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@yorisoi/content-compiler':
+        specifier: workspace:*
+        version: link:../../tools/content-compiler
+      '@yorisoi/ml':
+        specifier: workspace:*
+        version: link:../ml
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
 
   packages/ml:
     dependencies:
@@ -168,12 +188,21 @@ importers:
       '@yorisoi/content-schema':
         specifier: workspace:*
         version: link:../../packages/content-schema
+      '@yorisoi/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
+      '@yorisoi/ml':
+        specifier: workspace:*
+        version: link:../../packages/ml
       '@yorisoi/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       exceljs:
         specifier: ^4.4.0
         version: 4.4.0
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7

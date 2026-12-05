@@ -38,6 +38,8 @@ jobs:
         run: pnpm models:fetch
       - name: コンテンツのビルド
         run: pnpm content:build
+        env:
+          REQUIRE_EMBEDDINGS: "1"
       - name: アプリのビルド
         run: pnpm build
         env:
