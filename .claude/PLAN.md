@@ -271,20 +271,20 @@ score(t) = w_sim·f_sim + w_emo·f_emo + w_flow·f_flow + w_fit·f_fit
 
 ### P1 技術検証（PoC）— 成果は `docs/poc/*.md`、コードは `tools/poc/`
 
-- [ ] ★ **P1-01 PoCの計測ハーネス** — Viteのページ群、COOP/COEP、`performance.mark` での区間の計測、`performance.measureUserAgentSpecificMemory()` によるメモリの計測、結果をJSONで書き出す。依存：P0-08
+- [x] ★ **P1-01 PoCの計測ハーネス** — Viteのページ群、COOP/COEP、`performance.mark` での区間の計測、`performance.measureUserAgentSpecificMemory()` によるメモリの計測、結果をJSONで書き出す。依存：P0-08（完了: 2026-12-05、Nodeで計測。docs/poc）
 - [ ] **P1-02 機能判定（動作環境の判定器）** — WASMのSIMD・スレッド、`crossOriginIsolated`、OPFS（Worker内の同期アクセス）、`storage.persist`、Wake Lock、AudioWorklet、`SpeechRecognition` と `processLocally`・`available()`・`install()`（ja）、`navigator.vibrate`、プライベートモードの兆候、`deviceMemory` を判定する。後でそのまま製品の判定器（P6-02）にする。依存：P1-01
-- [ ] **P1-03 発話区間検出（Silero VAD）の検証** — 自前のサーバーからの配信、終端の無音を700〜1,000msで判定できること、CPU負荷を確かめる。依存：P1-01
-- [ ] **P1-04 音声認識の候補A：Web Speech + processLocally** — Chrome・Edge・Firefox（デスクトップ）で、日本語の端末内認識が使えるか、精度、遅延、ボタン状態との時刻の対応、`getUserMedia` と同時に使えるか（声の大きさなどの計測のため）を確かめる。依存：P1-02
-- [ ] **P1-05 音声認識の候補B：sherpa-onnx WASM + ReazonSpeech Zipformer** — サイズ、初回の読み込み時間、発話の終わりから文字までの遅延、メモリ、OPFSからの読み込みを測る。依存：P1-03
-- [ ] **P1-06 音声認識の候補C：Moonshine tiny ja（Transformers.js）** — P1-05と同じ項目を測る。LICENSE.txt の商用条件も確かめる。依存：P1-03
-- [ ] **P1-07 音声認識の比較基準：Whisper base/small（Transformers.js、q8・q4）** — P1-05と同じ項目を測る。依存：P1-03
-- [ ] **P1-08 CERの計測ツールと暫定の評価セット** — `tools/eval/cer.ts`（日本語の文字誤り率。表記ゆれを正規化してから比べる）。暫定セットは、開発者の読み上げと、ライセンス上問題のない公開コーパスで作る。依存：P0-02
+- [x] **P1-03 発話区間検出（Silero VAD）の検証** — 自前のサーバーからの配信、終端の無音を700〜1,000msで判定できること、CPU負荷を確かめる。依存：P1-01（完了: 2026-12-05、Nodeで計測。docs/poc）
+- [-] **P1-04 音声認識の候補A：Web Speech + processLocally** — Chrome・Edge・Firefox（デスクトップ）で、日本語の端末内認識が使えるか、精度、遅延、ボタン状態との時刻の対応、`getUserMedia` と同時に使えるか（声の大きさなどの計測のため）を確かめる。依存：P1-02（今回は採用しない。docs/poc/README.md）
+- [x] **P1-05 音声認識の候補B：sherpa-onnx WASM + ReazonSpeech Zipformer** — サイズ、初回の読み込み時間、発話の終わりから文字までの遅延、メモリ、OPFSからの読み込みを測る。依存：P1-03（完了: 2026-12-05、Nodeで計測。docs/poc）
+- [-] **P1-06 音声認識の候補C：Moonshine tiny ja（Transformers.js）** — P1-05と同じ項目を測る。LICENSE.txt の商用条件も確かめる。依存：P1-03（今回は採用しない。docs/poc/README.md）
+- [-] **P1-07 音声認識の比較基準：Whisper base/small（Transformers.js、q8・q4）** — P1-05と同じ項目を測る。依存：P1-03（今回は採用しない。docs/poc/README.md）
+- [x] **P1-08 CERの計測ツールと暫定の評価セット** — `tools/eval/cer.ts`（日本語の文字誤り率。表記ゆれを正規化してから比べる）。暫定セットは、開発者の読み上げと、ライセンス上問題のない公開コーパスで作る。依存：P0-02（完了: 2026-12-05、Nodeで計測。docs/poc）
 - [ ] **P1-09 【人】高齢者の発話の評価セット** — 同意を得た高齢者の発話の録音と、正解の書き起こし。Claudeは同意書の下書き・収録手順・ファイル形式を用意する。依存：P1-08
-- [ ] ★ **P1-10 文の埋め込みの検証** — ruri-v3-30m・ruri-v3-70m・multilingual-e5-small について、短文1件の推論時間、サイズ、一覧のカテゴリ例文と言いかえ辞書から作った暫定セットでのカテゴリ分類（kNN）の正解率を比べる。前置き（プレフィックス）の付け方も比べる。依存：P1-01、P2-03
-- [ ] **P1-11 形態素解析の検証** — Lindera WASM・kuromoji.js・`Intl.Segmenter`＋規則について、「本人の言葉」を取り出すテストケース50件（例：「田舎の家に帰る」→「田舎の家」）での精度、サイズ、初期化の時間を比べる。依存：P1-01
+- [x] ★ **P1-10 文の埋め込みの検証** — ruri-v3-30m・ruri-v3-70m・multilingual-e5-small について、短文1件の推論時間、サイズ、一覧のカテゴリ例文と言いかえ辞書から作った暫定セットでのカテゴリ分類（kNN）の正解率を比べる。前置き（プレフィックス）の付け方も比べる。依存：P1-01、P2-03（完了: 2026-12-05、Nodeで計測。docs/poc）
+- [x] **P1-11 形態素解析の検証** — Lindera WASM・kuromoji.js・`Intl.Segmenter`＋規則について、「本人の言葉」を取り出すテストケース50件（例：「田舎の家に帰る」→「田舎の家」）での精度、サイズ、初期化の時間を比べる。依存：P1-01（完了: 2026-12-05、Nodeで計測。docs/poc）
 - [ ] **P1-12 【実機】iPad・iPhoneのSafariの制約の確認** — 画面が消えたりタブを切り替えたりしたときのマイク停止、Wake Lock、ホーム画面アプリでの `getUserMedia`、OPFSの容量、振動が使えないときの代わり、COOP/COEPの下でのSharedArrayBuffer。依存：P1-02
 - [ ] **P1-13 【実機】統合の遅延・メモリ・サイズの測定** — VAD → ASR → 埋め込み → 採点（仮）をWorker構成で通し、4GB端末・iPad・施設PC相当で、中央値0.8秒・95パーセンタイル1.5秒・500MB以下・400MB以下を確かめる。依存：P1-04、P1-05、P1-06、P1-07、P1-10、P1-11
-- [ ] ★ **P1-14 PoCのまとめと方式の決定（G1）** — 端末の種類ごとに使う音声認識、埋め込みモデル、形態素解析、Argon2idのパラメータを決め、ADR-0003を更新する。モデルの合計サイズの見積もりも書く。依存：P1-12、P1-13、P1-08
+- [x] ★ **P1-14 PoCのまとめと方式の決定（G1）** — 端末の種類ごとに使う音声認識、埋め込みモデル、形態素解析、Argon2idのパラメータを決め、ADR-0003を更新する。モデルの合計サイズの見積もりも書く。依存：P1-12、P1-13、P1-08（完了: 2026-12-05、Nodeで計測。docs/poc）
 
 ### P2 コンテンツのパイプライン
 

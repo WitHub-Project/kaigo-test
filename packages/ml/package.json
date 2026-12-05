@@ -1,0 +1,19 @@
+{
+  "name": "@yorisoi/ml",
+  "private": true,
+  "version": "0.1.0",
+  "description": "端末内AIの部品（埋め込み・音声認識・発話区間検出）。onnxruntime-web を注入して使う",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.2.0",
+    "onnxruntime-web": "^1.31.1"
+  }
+}

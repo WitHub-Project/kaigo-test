@@ -10,6 +10,14 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "bench": "tsx src/bench-asr.ts"
+  },
+  "dependencies": {
+    "@yorisoi/ml": "workspace:*",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }
