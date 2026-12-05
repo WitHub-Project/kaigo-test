@@ -206,6 +206,13 @@ export function Settings() {
           <Link to="/help" className="font-bold text-brand underline dark:text-[#9fd1bf]">
             {M.t47 /* 使い方とよくある質問 */}</Link>
         </p>
+        {can(user, 'device-settings') && (
+          <p>
+            <Link to="/bench" className="underline">
+              {M.benchLink}
+            </Link>
+          </p>
+        )}
         <p>
           <a className="underline" href={`${import.meta.env.BASE_URL}licenses.html`}>
             {M.t48 /* ライセンス */}</a>

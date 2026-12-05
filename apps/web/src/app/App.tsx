@@ -4,6 +4,7 @@ import { Backup } from '../features/Backup';
 import { CaseDetail, Cases } from '../features/Cases';
 import { Consult } from '../features/consult/Consult';
 import { Dashboard } from '../features/Dashboard';
+import { Bench } from '../features/Bench';
 import { Help } from '../features/Help';
 import { History, SessionDetail } from '../features/History';
 import { Home } from '../features/Home';
@@ -172,6 +173,7 @@ function Shell() {
         <Route path="/backup" element={<Backup />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/bench" element={<Bench />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <BottomNav />

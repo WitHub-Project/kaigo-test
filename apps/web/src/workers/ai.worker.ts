@@ -143,6 +143,19 @@ const api = {
     return true;
   },
 
+  /** 性能の計測（P9-05）：渡した音声（16kHz）を区間検出と文字起こしに通し、時間を測る。結果は端末の外へ出さない */
+  async benchSpeech(samples: Float32Array): Promise<{ text: string; vadMs: number; asrMs: number }> {
+    if (!vad || !asr) throw new Error('音声認識の準備ができていません');
+    vad.reset();
+    let t0 = performance.now();
+    for (let i = 0; i + VAD_WINDOW <= samples.length; i += VAD_WINDOW) await vad.process(samples.subarray(i, i + VAD_WINDOW));
+    const vadMs = performance.now() - t0;
+    vad.reset();
+    t0 = performance.now();
+    const r = await asr.transcribe(samples);
+    return { text: r.text, vadMs, asrMs: performance.now() - t0 };
+  },
+
   status() {
     return { engine: Boolean(engine), embedder: Boolean(embedder), speech: Boolean(vad && asr) };
   },

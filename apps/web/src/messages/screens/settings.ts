@@ -85,5 +85,6 @@ export const settingsText = {
   profileSummary: "施設のメモ{0}件・クイック入力{1}件を含みます。今の設定と施設のメモを上書きします。",
   profileApply: "この設定にする",
   profileDone: "設定を読み込みました",
+  benchLink: "この端末の性能を測る（実機の確認用）",
   tuningExport: "声かけの選び方の調整用の記録を書き出す（発話の文字・名前・日時は含みません）",
 } as const;
