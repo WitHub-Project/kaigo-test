@@ -390,7 +390,7 @@ score(t) = w_sim·f_sim + w_emo·f_emo + w_flow·f_flow + w_fit·f_fit
 - [x] **P7-04 コンテンツ更新の適用** — `contentVersion` の差分を当てる。版が上がった定型文の成功記録は引き継がない（4.4・5.4）。施設の補足と患者専用の文は残す。更新の履歴を表示する。依存：P7-03、P4-11（完了: 2026-12-05、実機での調整は docs/questions.md へ）
 - [x] **P7-05 セキュリティヘッダー** — CSP：`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`。ほかに COOP `same-origin`、COEP `require-corp`、`Permissions-Policy: microphone=(self), camera=(), geolocation=()`、`Referrer-Policy: no-referrer`、HSTS。Trusted Typesを検討する。Stripeへの移動は、フォームの送信ではなく `location.href` で行う（form-actionがリダイレクトに効くため）。依存：P7-02、P8-01（完了: 2026-12-05、実機での調整は docs/questions.md へ）
 - [x] **P7-06 通信の監査テスト** — E2Eですべてのリクエストを記録し、宛先が自ドメインだけであること、テスト用の目印の文字列（患者データの代わり）がどのリクエストにも入らないこと、CSP違反が0件であることを確かめる。依存：P7-05、P6-06（完了: 2026-12-05、実機での調整は docs/questions.md へ）
-- [ ] **P7-07 CSPと通信の確認手順（導入資料）** — 施設の情報担当者が開発者ツールで確かめる手順を書く（11.4）。依存：P7-06
+- [x] **P7-07 CSPと通信の確認手順（導入資料）** — 施設の情報担当者が開発者ツールで確かめる手順を書く（11.4）。依存：P7-06（完了: 2026-12-05）
 
 ### P8 サーバー・課金・アカウント（F-06、第10章）
 
@@ -422,7 +422,7 @@ score(t) = w_sim·f_sim + w_emo·f_emo + w_flow·f_flow + w_fit·f_fit
 
 ### P10 実証とリリースの準備
 
-- [ ] **P10-01 導入手順書** — 推奨環境、専用のブラウザプロフィールの作り方、OSのディスク暗号化、PINの運用、バックアップ、マイク（外付けを含む）、CSPの確認。依存：P7-07
+- [x] **P10-01 導入手順書** — 推奨環境、専用のブラウザプロフィールの作り方、OSのディスク暗号化、PINの運用、バックアップ、マイク（外付けを含む）、CSPの確認。依存：P7-07（完了: 2026-12-05）
 - [ ] **P10-02 ヘルプと初回案内の中身** — 復唱のしかた、原因別の対処、相談の使い方、緊急通知への対応。依存：P6-13、P6-12
 - [ ] **P10-03 【人】規約と法令** — 利用規約とプライバシーポリシー（応対の履歴を人事評価に使わないこと）、同意書、医療機器プログラムに当たらないことの確認、個人情報保護法・医療情報システムの安全管理に関するガイドラインへの対応の確認。Claudeは下書きと確認リストを用意する。依存：なし
 - [ ] **P10-04 実証版の配信** — staging環境、施設ごとの設定、任意で提供してもらう書き出し（合う文がなかった場面・選択の内訳）。依存：P9-04、P9-05
