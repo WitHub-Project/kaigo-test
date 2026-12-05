@@ -308,7 +308,7 @@ score(t) = w_sim·f_sim + w_emo·f_emo + w_flow·f_flow + w_fit·f_fit
 
 ### P3 端末内のデータ基盤とセキュリティ
 
-- [ ] ★ **P3-01 packages/crypto** — AES-GCMの封筒暗号（IV・AAD）、AES-KWでのラップ、HKDF、Argon2id（hash-wasm）、PBKDF2での代替、ストリーミングSHA-256、ECDSA P-256の検証、非抽出での取り込みを作り、既知のテストベクトルで単体テストする。依存：P0-02
+- [x] ★ **P3-01 packages/crypto** — AES-GCMの封筒暗号（IV・AAD）、AES-KWでのラップ、HKDF、Argon2id（hash-wasm）、PBKDF2での代替、ストリーミングSHA-256、ECDSA P-256の検証、非抽出での取り込みを作り、既知のテストベクトルで単体テストする。依存：P0-02（完了: 2026-12-05）
 - [ ] ★ **P3-02 鍵の階層（2.2）** — DEKの生成、利用者ごとのラップ、DWKでの二重ラップ、PINの変更、利用者の追加・削除のときのラップし直し、管理者によるPINのリセット。全員がPINを忘れたときはバックアップからの復元だけにする。依存：P3-01
 - [ ] ★ **P3-03 Dexieのスキーマ（v1）** — 配信コンテンツのDB（平文・読み取り専用・版付き）と、利用者データのDB（暗号化）を分ける。利用者データのテーブル：`patients`、`care_points`、`patient_templates`、`template_stats`、`sessions`、`utterances`、`selections`、`entitlement`、`advice_logs`、`consult_logs`。追加のテーブル：`users`、`settings`、`audit_logs`、`facility_notes`、`no_match_logs`、`emergency_events`、`backup_meta`。インデックスは機微でない項目だけに張る。依存：P2-01
 - [ ] ★ **P3-04 暗号化ミドルウェア（Dexie DBCore）** — 書き込みで暗号化し、読み込みで復号する。ロック中はすべての操作を断る。スキーマの移行をテストする。依存：P3-02、P3-03

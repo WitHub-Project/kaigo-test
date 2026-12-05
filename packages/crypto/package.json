@@ -11,5 +11,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0"
   }
 }
