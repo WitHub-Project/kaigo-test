@@ -7,6 +7,7 @@ import { useLoad } from '../lib/hooks';
 import { can } from '../lib/permissions';
 import { t } from '../messages/ja';
 import { Banner, Button, Card, NavTile } from '../ui/kit';
+import { InstallCard } from './InstallCard';
 import { ModelCard } from './Models';
 
 export function Home() {
@@ -55,6 +56,7 @@ export function Home() {
         </Banner>
       )}
       <ModelCard compact />
+      <InstallCard />
     </main>
   );
 }
