@@ -384,7 +384,7 @@ score(t) = w_sim·f_sim + w_emo·f_emo + w_flow·f_flow + w_fit·f_fit
 
 ### P7 PWA・オフライン・配信（F-10、11.3〜11.4）
 
-- [ ] **P7-01 Webアプリのマニフェストとインストールの案内** — standalone表示、アイコン、日本語の名前。Chromium系は `beforeinstallprompt`、iOSは手順を画像で示す。依存：P6-01
+- [x] **P7-01 Webアプリのマニフェストとインストールの案内** — standalone表示、アイコン、日本語の名前。Chromium系は `beforeinstallprompt`、iOSは手順を画像で示す。依存：P6-01（完了: 2026-12-05）
 - [x] ★ **P7-02 Service Worker** — vite-plugin-pwa（injectManifest）でアプリ本体とコンテンツを事前にキャッシュし、オフラインで起動できるようにする。更新は裏で取得し、次回の起動で切り替える。聞き取り中は切り替えない。安全に関わる更新（manifestの `safety`）は、すぐ適用するよう促す。依存：P7-01（完了: 2026-12-05、実機での調整は docs/questions.md へ）
 - [x] ★ **P7-03 モデルと辞書のダウンロード管理** — 署名付きのmanifestを確かめ、少しずつSHA-256を計算しながらOPFSに保存する。進捗表示、途中からの再開（Range）、モバイル通信のときの確認、取得中もクイック入力を使える、容量が足りないときの案内。Transformers.jsのカスタムキャッシュ（OPFS）と、sherpa-onnxへの受け渡し。依存：P7-02、P2-14、P1-14（完了: 2026-12-05、実機での調整は docs/questions.md へ）
 - [x] **P7-04 コンテンツ更新の適用** — `contentVersion` の差分を当てる。版が上がった定型文の成功記録は引き継がない（4.4・5.4）。施設の補足と患者専用の文は残す。更新の履歴を表示する。依存：P7-03、P4-11（完了: 2026-12-05、実機での調整は docs/questions.md へ）
