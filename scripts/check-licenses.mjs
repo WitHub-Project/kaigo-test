@@ -5,6 +5,14 @@ import { writeFileSync } from 'node:fs';
 
 const DENY = /\b(A?GPL|SSPL|EUPL|CC-BY-NC|CC-BY-SA|OSL|RPL|Commons-Clause|BUSL)\b/i;
 
+/** SPDX の式を判定する。「A OR B」はどれか1つが許されればよく、「A AND B」はすべてが許される必要がある */
+function allowed(expr) {
+  const e = expr.replace(/^\((.*)\)$/u, '$1').trim();
+  if (/\sOR\s/u.test(e)) return e.split(/\s+OR\s+/u).some((x) => allowed(x));
+  if (/\sAND\s/u.test(e)) return e.split(/\s+AND\s+/u).every((x) => allowed(x));
+  return !DENY.test(e) || /LGPL/i.test(e);
+}
+
 function list(prodOnly) {
   const args = ['licenses', 'list', '--json', '--recursive'];
   if (prodOnly) args.push('--prod');
