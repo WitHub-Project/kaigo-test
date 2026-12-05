@@ -44,6 +44,24 @@ importers:
       '@huggingface/tokenizers':
         specifier: ^0.2.0
         version: 0.2.0
+      '@yorisoi/content-rules':
+        specifier: workspace:*
+        version: link:../../packages/content-rules
+      '@yorisoi/content-schema':
+        specifier: workspace:*
+        version: link:../../packages/content-schema
+      '@yorisoi/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
+      '@yorisoi/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
+      '@yorisoi/ml':
+        specifier: workspace:*
+        version: link:../../packages/ml
+      '@yorisoi/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       comlink:
         specifier: ^4.4.2
         version: 4.4.2
