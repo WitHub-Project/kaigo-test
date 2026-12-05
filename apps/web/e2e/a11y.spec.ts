@@ -4,6 +4,8 @@ import { setupWithPatient } from './fixtures';
 
 /** アクセシビリティ（P6-22）：WCAG 2.1 AA の自動検査を主な画面にかける */
 async function check(page: Page, name: string) {
+  // 色の切り替えの途中（transition）を測らないよう、動きが止まるのを待つ
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const issues = r.violations.map((v) => `${name}: ${v.id} (${v.impact}) ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
   expect(issues).toEqual([]);
@@ -30,6 +32,8 @@ for (const dark of [false, true]) {
     ] as const) {
       await page.goto(`./#${link}`);
       await page.waitForLoadState('networkidle');
+      // ハッシュの切り替えだけでは前の画面が残っていることがある
+      await expect(page.getByRole('button', { name: /聞き取り開始/ })).toBeHidden();
       await check(page, name);
     }
   });
