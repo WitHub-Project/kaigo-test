@@ -3,15 +3,13 @@ import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { copyFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const require = createRequire(import.meta.url);
 const base = process.env.BASE_PATH ?? '/kaigo-test/';
 
 /** コンテンツの署名を確かめる公開鍵（pnpm content:build が作る。P2-14・ADR-0006） */
-const keyPath = resolve(__dirname, '../../content/build/content-public-key.json');
+const keyPath = resolve(import.meta.dirname, '../../content/build/content-public-key.json');
 const contentPublicKey = existsSync(keyPath) ? readFileSync(keyPath, 'utf8') : 'null';
 
 /**
@@ -46,21 +44,6 @@ function cspMeta(): Plugin {
   };
 }
 
-/** onnxruntime-web の WASM 実行ファイルを public/ort に置き、同じオリジンから読み込む */
-function copyOrt(): Plugin {
-  return {
-    name: 'yorisoi-copy-ort',
-    configResolved() {
-      const dist = dirname(require.resolve('onnxruntime-web'));
-      const out = resolve(__dirname, 'public/ort');
-      if (!existsSync(out)) mkdirSync(out, { recursive: true });
-      for (const f of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
-        copyFileSync(`${dist}/${f}`, `${out}/${f}`);
-      }
-    },
-  };
-}
-
 export default defineConfig({
   base,
   define: {
@@ -70,7 +53,6 @@ export default defineConfig({
     react(),
     tailwindcss(),
     cspMeta(),
-    copyOrt(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -95,7 +77,8 @@ export default defineConfig({
       },
       injectManifest: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,json,wasm,bin}'],
-        globIgnores: ['models/**'],
+        // 大きなモデルはアプリが確かめてから別に保管する（P7-03）。一覧（manifest）だけ事前に保管する
+        globIgnores: ['models/vad/**', 'models/asr/**', 'models/embed/**'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         rollupFormat: 'iife',
       },

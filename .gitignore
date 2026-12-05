@@ -14,4 +14,3 @@ playwright-report/
 .env
 .env.*
 .claude/settings.local.json
-public/ort/
