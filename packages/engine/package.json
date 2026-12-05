@@ -9,7 +9,17 @@
   },
   "types": "./src/index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@yorisoi/content-rules": "workspace:*",
+    "@yorisoi/content-schema": "workspace:*",
+    "@yorisoi/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@yorisoi/content-compiler": "workspace:*",
+    "@yorisoi/ml": "workspace:*",
+    "onnxruntime-web": "^1.31.1"
   }
 }

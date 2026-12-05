@@ -1,0 +1,48 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`analyze（語の一致だけ。埋め込みなし） > 仕様9章の形式で出力できる 1`] = `
+{
+  "category": {
+    "confidence": 0.6103,
+    "label": "お家が気になる",
+  },
+  "emotion": {
+    "intensity": "弱",
+    "label": "不安",
+  },
+  "hint": null,
+  "memo": {
+    "keywords": [
+      "田舎の家",
+    ],
+    "last_reaction": null,
+    "last_type": null,
+    "repeat_count": 1,
+  },
+  "risk": "none",
+  "selections": [
+    {
+      "next": "T002",
+      "reason": "patientWords",
+      "template_id": "T001",
+      "text": "田舎の家が気になるんですね",
+      "type": "empathy",
+    },
+    {
+      "next": "T004",
+      "reason": "carePoint",
+      "template_id": "T006",
+      "text": "信州のお家には、どなたがいらしたんですか？",
+      "type": "listening",
+    },
+    {
+      "next": "T008",
+      "reason": "emotionFit",
+      "template_id": "T007",
+      "text": "お茶を一杯飲んでから、一緒にゆっくり考えましょうか",
+      "type": "redirect",
+    },
+  ],
+  "utterance": "やっぱり田舎の家に帰らなきゃ",
+}
+`;
