@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* 夜勤用の暗い配色は <html class="dark"> で切り替える（8.1） */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+  --color-paper: #f7f5f0;
+  --color-ink: #1f2a27;
+  --color-brand: #2f5d50;
+  --color-brand-soft: #dbe7e2;
+  /* 応対の3類型（色だけに頼らず、ラベルとアイコンも付ける） */
+  --color-empathy: #b4532a;
+  --color-empathy-soft: #f8e6dc;
+  --color-listening: #2a6fb4;
+  --color-listening-soft: #dfeaf7;
+  --color-redirect: #4f7d2a;
+  --color-redirect-soft: #e5f0da;
+  --color-caregiver: #7a4fb4;
+  --color-assist: #b48a1f;
+  --color-alert: #b42a2a;
+}
+
+html {
+  font-size: 18px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-paper text-ink antialiased dark:bg-[#121816] dark:text-[#e8ece9];
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* 印刷用（F-08）：画面の操作部品を隠し、A4で出す */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html {
+    font-size: 11pt;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

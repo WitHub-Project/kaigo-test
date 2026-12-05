@@ -1,0 +1,70 @@
+{
+  "$comment": "ビルド時に取得して Pages に同梱するAIモデル（MIT・Apache-2.0のみ）。sha256 が空のものは初回取得時に埋める（pnpm models:fetch --update-lock）。",
+  "version": 1,
+  "files": [
+    {
+      "id": "vad",
+      "name": "Silero VAD v6.3（16kHz）",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/snakers4/silero-vad/v6.3/src/silero_vad/data/silero_vad_16k_op15.onnx",
+      "dest": "vad/silero_vad_16k.onnx",
+      "sha256": "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b"
+    },
+    {
+      "id": "asr-encoder",
+      "name": "ReazonSpeech k2 v2 encoder（int8）",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/encoder-epoch-99-avg-1.int8.onnx",
+      "dest": "asr/encoder.int8.onnx",
+      "sha256": "2c7bd08a8a99f9ddd0d9e458456577b1f6279214e51426f114f9eced44c54e1d"
+    },
+    {
+      "id": "asr-decoder",
+      "name": "ReazonSpeech k2 v2 decoder（int8）",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/decoder-epoch-99-avg-1.int8.onnx",
+      "dest": "asr/decoder.int8.onnx",
+      "sha256": "8f0bff94d38797b03b762634ed03211a8e303d06cc4603cdd0cf4199d6eb1485"
+    },
+    {
+      "id": "asr-joiner",
+      "name": "ReazonSpeech k2 v2 joiner（int8）",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/joiner-epoch-99-avg-1.int8.onnx",
+      "dest": "asr/joiner.int8.onnx",
+      "sha256": "49cc7ea1d3d35a40a27442db5e89996da64bf0e683a903dce76e99e57a12e4de"
+    },
+    {
+      "id": "asr-tokens",
+      "name": "ReazonSpeech k2 v2 tokens",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/tokens.txt",
+      "dest": "asr/tokens.txt",
+      "sha256": "2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def"
+    },
+    {
+      "id": "embed-model",
+      "name": "ruri-v3-30m（量子化）",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/sirasagi62/ruri-v3-30m-ONNX/resolve/cdf9391f1ff2198daa8f63f7ccf97d7b3e7415a0/onnx/model_quantized.onnx",
+      "dest": "embed/model_quantized.onnx",
+      "sha256": "3d374a6245afef3c1710f942b25aad6b341504ba13fc82a85a844eb37b33120d"
+    },
+    {
+      "id": "embed-tokenizer",
+      "name": "ruri-v3-30m tokenizer.json",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/sirasagi62/ruri-v3-30m-ONNX/resolve/cdf9391f1ff2198daa8f63f7ccf97d7b3e7415a0/tokenizer.json",
+      "dest": "embed/tokenizer.json",
+      "sha256": "0a94ac9a0a02c067bdef25b72ae9f4ee33f48f552e55988d444f6d25eeb1d062"
+    },
+    {
+      "id": "embed-tokenizer-config",
+      "name": "ruri-v3-30m tokenizer_config.json",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/sirasagi62/ruri-v3-30m-ONNX/resolve/cdf9391f1ff2198daa8f63f7ccf97d7b3e7415a0/tokenizer_config.json",
+      "dest": "embed/tokenizer_config.json",
+      "sha256": "34004511993472f15c7202074284c57788c161fb6567de164b8e0c0266f155e4"
+    }
+  ]
+}

@@ -10,6 +10,8 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "fetch-models": "tsx src/fetch-models.ts",
+    "build-content": "tsx src/build-content.ts"
   }
 }
