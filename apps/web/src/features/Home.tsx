@@ -7,6 +7,7 @@ import { useLoad } from '../lib/hooks';
 import { can } from '../lib/permissions';
 import { t } from '../messages/ja';
 import { Banner, Button, Card, NavTile } from '../ui/kit';
+import { FirstSteps } from './Help';
 import { InstallCard } from './InstallCard';
 import { ModelCard } from './Models';
 import { homeText as M } from '../messages/screens/home';
@@ -14,7 +15,7 @@ import { fmt } from '../messages/ja';
 
 export function Home() {
   const nav = useNavigate();
-  const { user, patientId, settings } = useApp();
+  const { user, patientId, settings, updateSettings } = useApp();
   const { data: patient } = useLoad(() => (patientId ? store.patients.get(patientId) : Promise.resolve(undefined)), [patientId]);
   const [now] = useState(() => Date.now());
   const backupDue = can(user, 'backup') && (!settings.lastBackupAt || now - settings.lastBackupAt > 7 * DAY);
@@ -22,6 +23,7 @@ export function Home() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 p-4 pb-28">
+      {!settings.onboardingDone && <FirstSteps onMore={() => nav('/help')} onClose={() => void updateSettings({ onboardingDone: true })} />}
       <Card className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm text-ink/75 dark:text-white/75">{M.t01 /* 選択中の方 */}</p>

@@ -1,37 +1,120 @@
 import { Card, Page } from '../ui/kit';
 import { helpText as M } from '../messages/screens/help';
 
-const FAQ: [string, string][] = [
-  [M.t01 /* 記録はどこに保存されますか？ */, M.t02 /* この端末のブラウザの中に、PINから作った鍵で暗… */],
-  [M.t03 /* 音声は録音されますか？ */, M.t04 /* 録音しません。端末の中で文字にしたあと、音声は捨… */],
-  [M.t05 /* 声かけの文はAIが作っていますか？ */, M.t06 /* 作っていません。専門家が監修する定型文（デモ版で… */],
-  [M.t07 /* 3つの声かけの違いは？ */, M.t08 /* 「共感」は気持ちを受け止める、「傾聴」は話を聴く… */],
-  [M.t09 /* うまく聞き取れないときは？ */, M.t10 /* 端末を本人に少し近づけるか、介護者が本人の言葉を… */],
-  [M.t11 /* 介護者の声が混ざります */, M.t12 /* 介護者が話すときは「話す（介護者）」ボタンを押し… */],
-  [M.t13 /* 緊急の通知が出ました */, M.t14 /* 痛み・転倒・自傷・虐待の疑いなどの言葉や叫び声を… */],
-  [M.t15 /* PINを忘れました */, M.t16 /* ほかの管理者に「PINを再設定」してもらってくだ… */],
-  [M.t17 /* 登録できる人数は？ */, M.t18 /* 無料版では「有効」の方を3名まで登録できます。「… */],
-  [M.t19 /* 通信がなくても使えますか？ */, M.t20 /* 一度開いてAIのモデルを取得すれば、通信なしで使… */],
-];
+const SECTIONS = [
+  ['basic', M.basicTitle],
+  ['assist', M.assistTitle],
+  ['trouble', M.troubleTitle],
+  ['consult', M.consultTitle],
+  ['emergency', M.emergencyTitle],
+  ['faq', M.faqTitle],
+] as const;
 
-/** 使い方とよくある質問（P10） */
+function Steps({ items }: { items: readonly string[] }) {
+  return (
+    <ol className="list-decimal space-y-1 pl-5">
+      {items.map((s) => (
+        <li key={s}>{s}</li>
+      ))}
+    </ol>
+  );
+}
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className="space-y-2">
+      <h2 id={id} className="scroll-mt-20 text-lg font-bold">
+        {title}
+      </h2>
+      {children}
+    </Card>
+  );
+}
+
+/** 使い方とよくある質問（P10-02） */
 export function Help() {
   return (
-    <Page title={M.t21 /* 使い方とよくある質問 */}>
-      <Card className="space-y-2">
-        <h2 className="text-lg font-bold">{M.t22 /* 基本の流れ */}</h2>
-        <ol className="list-decimal space-y-1 pl-5">
-          <li>{M.t23 /* ホームで対応する方を選び、「聞き取り開始」を押し… */}</li>
-          <li>{M.t24 /* ご本人の言葉を聞き取ると、声かけの候補が3つ出ま… */}</li>
-          <li>{M.t25 /* 合わないときは「次の候補」、場面が違うときは「場… */}</li>
-          <li>{M.t26 /* 終わったら「終了」を押し、ご様子（落ち着いた・変… */}</li>
-        </ol>
-      </Card>
-      <Card className="space-y-2">
-        <h2 className="text-lg font-bold">{M.t27 /* キーボード */}</h2>
-        <p className="text-sm">{M.t28 /* 聞き取りの画面で、Space の長押しで「話す（… */}</p>
-      </Card>
-      {FAQ.map(([q, a]) => (
+    <Page title={M.title}>
+      <nav aria-label={M.toc}>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {SECTIONS.map(([id, title]) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                className="underline"
+                onClick={(e) => {
+                  // HashRouter と衝突しないよう、見出しへはスクロールで移る
+                  e.preventDefault();
+                  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                {title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <Section id="basic" title={M.basicTitle}>
+        <Steps items={M.basic} />
+      </Section>
+      <Section id="assist" title={M.assistTitle}>
+        <p>{M.assistLead}</p>
+        <Steps items={M.assist} />
+      </Section>
+      <Section id="trouble" title={M.troubleTitle}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left">
+                {M.troubleHead.map((h) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className="border-b border-black/15 py-1 pr-2 dark:border-white/20"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {M.trouble.map(([when, why, what]) => (
+                <tr key={when} className="align-top">
+                  <th scope="row" className="py-1 pr-2 text-left font-bold">
+                    {when}
+                  </th>
+                  <td className="py-1 pr-2">{why}</td>
+                  <td className="py-1">{what}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-sm">{M.troubleNote}</p>
+      </Section>
+      <Section id="consult" title={M.consultTitle}>
+        <Steps items={M.consult} />
+      </Section>
+      <Section id="emergency" title={M.emergencyTitle}>
+        <p>{M.emergencyLead}</p>
+        <Steps items={M.emergency} />
+        <p className="text-sm font-bold">{M.emergencyNote}</p>
+      </Section>
+      <Section id="keyboard" title={M.keyboardTitle}>
+        <p className="text-sm">{M.keyboard}</p>
+      </Section>
+      <h2 id="faq" className="scroll-mt-20 text-lg font-bold">
+        {M.faqTitle}
+      </h2>
+      {M.faq.map(([q, a]) => (
         <Card key={q}>
           <details>
             <summary className="cursor-pointer font-bold">{q}</summary>
@@ -40,5 +123,23 @@ export function Help() {
         </Card>
       ))}
     </Page>
+  );
+}
+
+/** 初回案内（ホーム）：閉じるまで出す */
+export function FirstSteps({ onClose, onMore }: { onClose: () => void; onMore: () => void }) {
+  return (
+    <Card className="space-y-2 border-2 border-brand/40">
+      <h2 className="text-lg font-bold">{M.firstTitle}</h2>
+      <Steps items={M.first} />
+      <div className="flex flex-wrap gap-3 pt-1">
+        <button type="button" className="font-bold underline" onClick={onMore}>
+          {M.firstMore}
+        </button>
+        <button type="button" className="underline" onClick={onClose}>
+          {M.firstClose}
+        </button>
+      </div>
+    </Card>
   );
 }
