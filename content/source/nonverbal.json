@@ -1,0 +1,37 @@
+{
+  "$comment": "クイック入力の非言語サイン（F-02、P2-11）。感情の推定に使う。表示は本人を尊重する言い方にする。",
+  "signs": [
+    { "id": "face-tense", "label": "表情がこわばっている", "group": "face", "emotionId": "E05", "intensity": 2 },
+    { "id": "face-tears", "label": "涙ぐんでいる", "group": "face", "emotionId": "E06", "intensity": 2 },
+    { "id": "face-angry", "label": "怒った表情", "group": "face", "emotionId": "E03", "intensity": 2 },
+    { "id": "face-worried", "label": "不安そうな表情", "group": "face", "emotionId": "E01", "intensity": 1 },
+    { "id": "face-pain", "label": "顔をしかめている", "group": "face", "emotionId": "E08", "intensity": 2 },
+    { "id": "face-smile", "label": "穏やかな表情", "group": "face", "emotionId": "E11", "intensity": 1 },
+    { "id": "act-restless", "label": "落ち着かない", "group": "behavior", "emotionId": "E01", "intensity": 2 },
+    { "id": "act-walking", "label": "歩き回っている", "group": "behavior", "emotionId": "E04", "intensity": 2 },
+    { "id": "act-door", "label": "ドアを開けようとする", "group": "behavior", "emotionId": "E04", "intensity": 3, "risk": "wandering" },
+    { "id": "act-pushaway", "label": "手を払う", "group": "behavior", "emotionId": "E03", "intensity": 2 },
+    { "id": "act-loud", "label": "大きな声を出している", "group": "behavior", "emotionId": "E03", "intensity": 3 },
+    { "id": "act-rubbing", "label": "体をさすっている", "group": "behavior", "emotionId": "E08", "intensity": 2 },
+    { "id": "act-searching", "label": "何かを探している", "group": "behavior", "emotionId": "E01", "intensity": 1 },
+    { "id": "act-calling", "label": "人を呼び続けている", "group": "behavior", "emotionId": "E02", "intensity": 2 }
+  ],
+  "quickButtons": [
+    { "categoryId": "U01", "label": "「家に帰る」" },
+    { "categoryId": "U07", "label": "「財布がない」" },
+    { "categoryId": "U09", "label": "「母を探している」" },
+    { "categoryId": "U02", "label": "「仕事に行く」" },
+    { "categoryId": "U04", "label": "「ご飯を食べていない」" },
+    { "categoryId": "U03", "label": "「ここはどこ」" },
+    { "categoryId": "U05", "label": "時間を何度も尋ねる" },
+    { "categoryId": "U13", "label": "「トイレに行く」" },
+    { "categoryId": "U15", "label": "お風呂を断る" },
+    { "categoryId": "U16", "label": "介助を嫌がる" },
+    { "categoryId": "U19", "label": "痛そう・苦しそう" },
+    { "categoryId": "U21", "label": "強く怒っている" },
+    { "categoryId": "U22", "label": "寂しそう" },
+    { "categoryId": "U12", "label": "「誰かいる」" },
+    { "categoryId": "U31", "label": "眠れない" },
+    { "categoryId": "U27", "label": "言葉が出にくい" }
+  ]
+}

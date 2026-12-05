@@ -1,0 +1,14 @@
+{
+  "$comment": "採点の係数と閾値（仕様4.2・4.4・4.7・4.8）。初期値（ADR-0005）。評価と実証で調整する。",
+  "version": 1,
+  "weights": { "sim": 2.0, "emo": 1.0, "flow": 1.0, "fit": 1.0, "tsubo": 1.0, "time": 0.5, "own": 0.5 },
+  "prior": { "p0": 0.5, "m": 5 },
+  "hideAfterWorse": 2,
+  "minCategoryConfidence": 0.45,
+  "minAsrConfidence": 0.5,
+  "candidateLimit": 40,
+  "consult": { "sameAppealPerDay": 5, "consecutiveWorse": 2, "newCategoryDays": 14 },
+  "consultMinTopScore": 0.55,
+  "consultMinMargin": 0.02,
+  "personalNoteMinRecords": 5
+}

@@ -132,7 +132,14 @@ importers:
 
   packages/content-rules: {}
 
-  packages/content-schema: {}
+  packages/content-schema:
+    dependencies:
+      '@yorisoi/shared':
+        specifier: workspace:*
+        version: link:../shared
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/crypto: {}
 
