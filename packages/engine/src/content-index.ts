@@ -23,7 +23,7 @@ export class ContentIndex {
   /** 発話の言いかえ辞書（長い語から） */
   readonly utteranceDict: { input: string; folded: string; normalized: string; categoryId: string }[];
   /** 安全の辞書（ひらがなにそろえたもの） */
-  readonly safetyWords: { kind: string; word: string; folded: string }[];
+  readonly safetyWords: { kind: string; word: string; folded: string; exceptions: string[] }[];
   readonly emotionWords: { emotionId: string; folded: string }[];
 
   constructor(
@@ -42,8 +42,9 @@ export class ContentIndex {
     this.utteranceDict = content.utteranceDict
       .map((d) => ({ input: d.input, folded: fold(d.input), normalized: d.normalized, categoryId: d.categoryId }))
       .sort((a, b) => b.folded.length - a.folded.length || (a.input < b.input ? -1 : 1));
+    const exceptions = new Map(content.safety.exceptions.map((e) => [e.word, e.phrases.map(fold)]));
     this.safetyWords = content.safety.utterance.flatMap((g) =>
-      g.words.map((w) => ({ kind: g.kind, word: w, folded: fold(w) })),
+      g.words.map((w) => ({ kind: g.kind, word: w, folded: fold(w), exceptions: exceptions.get(w) ?? [] })),
     );
     this.emotionWords = [
       ...content.emotions.flatMap((e) => e.wordSigns.map((w) => ({ emotionId: e.id, folded: fold(w) }))),

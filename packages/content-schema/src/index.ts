@@ -148,6 +148,8 @@ export const CaseAdviceSchema = z.object({
   version: z.number().int().positive(),
   kind: AdviceKindSchema,
   title: z.string(),
+  /** 元の題（ラベル語を外す前。監修の確認用） */
+  sourceTitle: z.string().optional(),
   categoryIds: z.array(z.string()),
   sceneIds: z.array(z.string()),
   behaviorIds: z.array(z.string()),
@@ -198,6 +200,8 @@ export const SafetyLexiconSchema = z.object({
   consultEmergency: z.array(z.string()),
   /** 医療の質問（4.8-6：答えずに看護師・主治医への相談を案内する） */
   medicalQuestion: z.array(z.string()),
+  /** 語を含むが緊急ではない言い回し（例：「会いたい」の「いたい」）。この中に現れた語は数えない */
+  exceptions: z.array(z.object({ word: z.string(), phrases: z.array(z.string()) })).default([]),
 });
 export type SafetyLexicon = z.infer<typeof SafetyLexiconSchema>;
 

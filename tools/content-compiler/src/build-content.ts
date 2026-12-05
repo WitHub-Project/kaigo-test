@@ -45,6 +45,31 @@ const omitComment = <T extends object>(o: T): T => {
   return c as T;
 };
 
+/** 症状のラベル語（「物盗られ妄想」など）だけの括弧書きは、画面の題から外す（CLAUDE.md：本人を尊重する語）。元の題は sourceTitle に残す */
+const EXTRA_LABELS = ['過食', '物盗られ妄想', '妄想', '幻覚', '不穏', '失語', '帰宅願望', '徘徊'];
+/** 本文で、かぎかっこで引用していない「物盗られ妄想」は、本人の気持ちの言い方にする */
+const BODY_WORDS: [RegExp, string][] = [[/(?<!「)物盗られ妄想(?!」)/gu, '「盗られた」という不安']];
+const BODY_FIELDS = ['feelings', 'checks', 'points', 'avoid', 'environment', 'ifNotWorking', 'consultGuide'] as const;
+
+export function respectfulTitles<T extends { id: string; title: string; sourceTitle?: string }>(advices: T[], behaviors: { labelWords: string[] }[], log?: IssueLog): T[] {
+  const labels = new Set([...behaviors.flatMap((b) => b.labelWords), ...EXTRA_LABELS]);
+  const soften = (x: string) => BODY_WORDS.reduce((t, [re, to]) => t.replace(re, to), x);
+  return advices.map((orig) => {
+    const a = { ...orig } as T & Record<(typeof BODY_FIELDS)[number], string | string[]>;
+    for (const k of BODY_FIELDS) {
+      const v = a[k];
+      if (typeof v === 'string') a[k] = soften(v);
+      else if (Array.isArray(v)) a[k] = v.map(soften);
+    }
+    const title = a.title
+      .replace(/[（(]([^（）()]+)[）)]/gu, (all, inner: string) => (inner.split(/[・、,]/u).every((w) => labels.has(w.trim())) ? '' : all))
+      .trim();
+    if (title === a.title) return a as T;
+    log?.warn(a.id, `題からラベル語を外しました（${a.title} → ${title}）`);
+    return { ...a, title, sourceTitle: a.title } as T;
+  });
+}
+
 export async function buildContent(channel: 'demo' | 'production'): Promise<{ bundle: ContentBundle; log: IssueLog }> {
   const log = new IssueLog();
   const wb = await readWorkbook(resolve(SRC, 'initial-list.xlsx'));
@@ -71,7 +96,7 @@ export async function buildContent(channel: 'demo' | 'production'): Promise<{ bu
     },
     log,
   );
-  const advices = parseAdvices(sheet('①ケース別アドバイス'), templates, scenes, log);
+  const advices = respectfulTitles(parseAdvices(sheet('①ケース別アドバイス'), templates, scenes, log), behaviors, log);
   const utteranceDict = parseUtteranceDict(sheet('①言いかえ辞書_発話'), log);
   const consultDict = parseConsultDict(sheet('③言いかえ辞書_状況相談'), log);
   // 一覧にない、場面・行動の基本の言葉（P2-12 の原案）

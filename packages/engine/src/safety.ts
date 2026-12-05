@@ -21,6 +21,16 @@ export interface SafetyResult {
 /** 否定の続く語（「痛くない」など）は辞書の語と一致しないため、ここでは打ち消しの例外だけを扱う */
 const NEGATED = /(?:ない|ません|なかった)$/u;
 
+/** 出現位置 [at, at+len) が、例外の言い回しのどれかにすっぽり含まれるか */
+function insideException(t: string, at: number, len: number, phrases: string[]): boolean {
+  for (const p of phrases) {
+    for (let q = t.indexOf(p, Math.max(0, at + len - p.length)); q >= 0 && q <= at; q = t.indexOf(p, q + 1)) {
+      if (q + p.length >= at + len) return true;
+    }
+  }
+  return false;
+}
+
 export function checkSafety(
   index: ContentIndex,
   text: string,
@@ -30,12 +40,14 @@ export function checkSafety(
   const found = new Map<RiskKind, string[]>();
   const add = (k: RiskKind, m: string) => found.set(k, [...(found.get(k) ?? []), m]);
   for (const w of index.safetyWords) {
-    const at = t.indexOf(w.folded);
-    if (at < 0) continue;
-    // 語のすぐ後に打ち消しが続くもの（「痛いことはない」）は数えない
-    const after = t.slice(at + w.folded.length, at + w.folded.length + 6);
-    if (NEGATED.test(after) && /^(?:ことは|わけでは|ことも)/u.test(after)) continue;
-    add(w.kind as RiskKind, w.word);
+    for (let at = t.indexOf(w.folded); at >= 0; at = t.indexOf(w.folded, at + 1)) {
+      if (insideException(t, at, w.folded.length, w.exceptions)) continue;
+      // 語のすぐ後に打ち消しが続くもの（「痛いことはない」）は数えない
+      const after = t.slice(at + w.folded.length, at + w.folded.length + 6);
+      if (NEGATED.test(after) && /^(?:ことは|わけでは|ことも)/u.test(after)) continue;
+      add(w.kind as RiskKind, w.word);
+      break;
+    }
   }
   const sounds = new Set(opts.soundEvents ?? []);
   const signs: NonverbalSign[] = index.content.nonverbal.filter((s) => opts.nonverbal?.includes(s.id));
