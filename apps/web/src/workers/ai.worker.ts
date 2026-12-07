@@ -7,7 +7,7 @@ import * as ort from 'onnxruntime-web/wasm';
 import type { ContentBundle, EmbeddingIndex } from '@yorisoi/content-schema';
 import {
   Engine,
-  applyUtteranceDict,
+  canonicalText,
   checkSafety,
   normalizeText,
   loadVectors,
@@ -170,7 +170,7 @@ const api = {
     if (!engine) throw new Error('判断型AIの準備ができていません');
     const t0 = performance.now();
     // 埋め込みは、言いかえ辞書でそろえた文で計算する（事前計算と同じ条件）
-    const canonical = input.text ? applyUtteranceDict(engine.index, normalizeText(input.text)).canonical : '';
+    const canonical = input.text ? canonicalText(engine.index, normalizeText(input.text)).canonical : '';
     const queryVector = canonical ? await embed(canonical) : undefined;
     const r = engine.analyze({ ...input, queryVector }, ctx, memo);
     return { ...r, elapsedMs: performance.now() - t0 };

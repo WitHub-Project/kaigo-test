@@ -16,6 +16,25 @@ export function loadVectors(index: Pick<EmbeddingIndex, 'rows' | 'dim' | 'entrie
   return { matrix, entries };
 }
 
+/**
+ * 「〜い」で終わる語の活用した形（P13-05）：「痛い」→「痛く（て）」「痛かった」、「痛」→「痛む」「痛み」「痛ん（で）」。
+ * 音声では「足が痛くて歩けない」のように活用した形で言うことが多く、辞書の形だけでは見逃す。
+ * 「〜く」の形は「痛くない」のような打ち消しを除く（negatable）。例外の言い回しも同じように活用させる
+ */
+function inflections(folded: string): { form: string; negatable: boolean; apply: (p: string) => string }[] {
+  if (folded.length < 2 || !folded.endsWith('い') || folded.endsWith('ない')) return [];
+  const stem = folded.slice(0, -1);
+  const swap = (suffix: string) => (p: string) => (p.endsWith('い') ? p.slice(0, -1) + suffix : p);
+  const out = [
+    { form: `${stem}く`, negatable: true, apply: swap('く') },
+    { form: `${stem}かった`, negatable: false, apply: swap('かった') },
+  ];
+  if (stem.endsWith('痛')) {
+    for (const t of ['む', 'み', 'ん']) out.push({ form: stem + t, negatable: false, apply: swap(t) });
+  }
+  return out;
+}
+
 export class ContentIndex {
   readonly templatesById = new Map<string, Template>();
   readonly templatesByCategory = new Map<string, Template[]>();
@@ -23,7 +42,7 @@ export class ContentIndex {
   /** 発話の言いかえ辞書（長い語から） */
   readonly utteranceDict: { input: string; folded: string; normalized: string; categoryId: string }[];
   /** 安全の辞書（ひらがなにそろえたもの） */
-  readonly safetyWords: { kind: string; word: string; folded: string; exceptions: string[] }[];
+  readonly safetyWords: { kind: string; word: string; folded: string; exceptions: string[]; negatable?: boolean }[];
   readonly emotionWords: { emotionId: string; folded: string }[];
 
   constructor(
@@ -44,7 +63,11 @@ export class ContentIndex {
       .sort((a, b) => b.folded.length - a.folded.length || (a.input < b.input ? -1 : 1));
     const exceptions = new Map(content.safety.exceptions.map((e) => [e.word, e.phrases.map(fold)]));
     this.safetyWords = content.safety.utterance.flatMap((g) =>
-      g.words.map((w) => ({ kind: g.kind, word: w, folded: fold(w), exceptions: exceptions.get(w) ?? [] })),
+      g.words.flatMap((w) => {
+        const folded = fold(w);
+        const ex = exceptions.get(w) ?? [];
+        return [{ kind: g.kind, word: w, folded, exceptions: ex }, ...inflections(folded).map((f) => ({ kind: g.kind, word: w, folded: f.form, exceptions: ex.map(f.apply), negatable: f.negatable }))];
+      }),
     );
     this.emotionWords = [
       ...content.emotions.flatMap((e) => e.wordSigns.map((w) => ({ emotionId: e.id, folded: fold(w) }))),

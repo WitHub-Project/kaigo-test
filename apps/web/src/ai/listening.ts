@@ -7,6 +7,8 @@ import type { CaptureMode, SpeechEvent } from './types';
 
 export interface ListenOptions {
   deviceId?: string;
+  /** マイクの音の処理（設定 P13-03）。既定は call */
+  processing?: 'call' | 'natural';
   endSilenceMs: number;
   onEvent: (e: SpeechEvent) => void;
   /** 画面が隠れた・マイクが止まったなど、聞き取りが止まったとき */
@@ -33,8 +35,9 @@ export class Listener {
       audio: {
         deviceId: opts.deviceId ? { exact: opts.deviceId } : undefined,
         channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
+        // 雑音抑制は通話向けで、離れた小さい声の子音まで削ることがある。natural では切る（自動音量は残す）
+        echoCancellation: opts.processing !== 'natural',
+        noiseSuppression: opts.processing !== 'natural',
         autoGainControl: true,
       },
     });

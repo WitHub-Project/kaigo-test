@@ -45,6 +45,8 @@ export function checkSafety(
       // 語のすぐ後に打ち消しが続くもの（「痛いことはない」）は数えない
       const after = t.slice(at + w.folded.length, at + w.folded.length + 6);
       if (NEGATED.test(after) && /^(?:ことは|わけでは|ことも)/u.test(after)) continue;
+      // 活用した形の打ち消し（「痛くない」「苦しくはない」）は数えない（P13-05）
+      if (w.negatable && /^(?:ない|なかった|ありません|はない|もない|はなかった)/u.test(after)) continue;
       add(w.kind as RiskKind, w.word);
       break;
     }

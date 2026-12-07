@@ -227,6 +227,11 @@ export interface Settings {
   talkMode: 'hold' | 'toggle';
   assistMode: 'hold' | 'toggle';
   micDeviceId?: string;
+  /**
+   * マイクの音の処理（P13-03、端末ごと）。call：ブラウザの雑音抑制・エコー除去・自動音量を使う（標準）。
+   * natural：自動音量だけを使い、雑音抑制とエコー除去を切る（離れた声・小さい声を削りにくい）
+   */
+  micProcessing?: 'call' | 'natural';
   endSilenceMs: number;
   retentionDays: number;
   autoLockMinutes: number;

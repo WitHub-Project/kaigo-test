@@ -6,7 +6,7 @@
 import type { ContentBundle, Template } from '@yorisoi/content-schema';
 import { timeOfDayOf, type Clock, type ResponseType, type RiskKind } from '@yorisoi/shared';
 import { selectAdvice } from './advice';
-import { applyUtteranceDict, classify } from './classify';
+import { canonicalText, classify } from './classify';
 import { consult, type ConsultInput, type ConsultOutput } from './consult';
 import { ContentIndex, type Vectors } from './content-index';
 import { estimateEmotion } from './emotion';
@@ -122,7 +122,7 @@ export class Engine {
     }
 
     // 3. 言いかえ辞書とカテゴリ分類
-    const { canonical, hits } = applyUtteranceDict(this.index, utterance);
+    const { canonical, hits } = canonicalText(this.index, utterance);
     const cls = classify(this.index, canonical, hits, input.queryVector);
     let categoryId: string | null = cls.top[0]?.id ?? null;
     let confidence = cls.confidence;

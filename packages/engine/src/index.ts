@@ -1,5 +1,6 @@
 export * from './types';
 export * from './text';
+export * from './spelling';
 export * from './content-index';
 export * from './safety';
 export * from './classify';

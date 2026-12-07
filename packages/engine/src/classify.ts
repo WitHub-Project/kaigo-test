@@ -4,6 +4,7 @@
  */
 import type { ContentIndex } from './content-index';
 import { byScoreThenId, fold, lexicalSimilarity, round4 } from './text';
+import { unifySpelling } from './spelling';
 import type { CategoryGuess } from './types';
 
 export interface DictHit {
@@ -43,6 +44,14 @@ export function applyUtteranceDict(index: ContentIndex, text: string): { canonic
     if (canonical.includes(d.input)) canonical = canonical.replace(d.input, d.normalized);
   }
   return { canonical, hits };
+}
+
+/**
+ * 判定と埋め込みに使う文（P13-04）：表記をそろえてから言いかえ辞書を当てる。
+ * Worker の埋め込みと Engine の判定で同じ文を使うため、ここにまとめる
+ */
+export function canonicalText(index: ContentIndex, normalized: string): { canonical: string; hits: DictHit[] } {
+  return applyUtteranceDict(index, unifySpelling(normalized));
 }
 
 export interface ClassifyResult {

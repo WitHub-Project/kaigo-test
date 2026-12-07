@@ -200,6 +200,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
     try {
       await l.start({
         deviceId: settings.micDeviceId,
+        processing: settings.micProcessing,
         endSilenceMs: settings.endSilenceMs,
         onEvent: (e) => void onEvent(e),
         onStopped: (reason) => {

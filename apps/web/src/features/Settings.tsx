@@ -87,6 +87,16 @@ export function Settings() {
           onChange={(v) => void save({ micDeviceId: v || undefined })}
           options={[{ value: '', label: M.t18 /* 既定のマイク */ }, ...mics.map((m, i) => ({ value: m.deviceId, label: m.label || fmt(M.t19 /* マイク {0} */, i + 1) }))]}
         />
+        <Select
+          label={M.micProcessing /* マイクの音の処理 */}
+          value={settings.micProcessing ?? 'call'}
+          onChange={(v) => void save({ micProcessing: v })}
+          options={[
+            { value: 'call', label: M.micProcessingCall },
+            { value: 'natural', label: M.micProcessingNatural },
+          ]}
+        />
+        <p className="text-xs text-ink/75 dark:text-white/75">{M.micProcessingNote}</p>
         <p className="text-xs text-ink/75 dark:text-white/75">{M.t20 /* 音声は端末の中で文字にし、録音は保存しません。 */}</p>
       </Card>
 

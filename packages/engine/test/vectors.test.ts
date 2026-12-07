@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import * as ort from 'onnxruntime-web';
 import { describe, expect, it } from 'vitest';
 import { RuriEmbedder } from '@yorisoi/ml';
-import { Engine, applyUtteranceDict, emptyMemo, normalizeText } from '../src';
+import { Engine, canonicalText, emptyMemo, normalizeText } from '../src';
 import { at, content, patient, realVectors } from './helpers';
 import { fixedClock } from '@yorisoi/shared';
 
@@ -40,7 +40,7 @@ describe.skipIf(!ready)('埋め込みを使った分類', () => {
     let top3 = 0;
     const misses: string[] = [];
     for (const [text, want] of cases) {
-      const { canonical } = applyUtteranceDict(e.index, normalizeText(text));
+      const { canonical } = canonicalText(e.index, normalizeText(text));
       const q = await emb.embed(canonical);
       const { output } = e.analyze({ text, method: 'direct', asrConfidence: 0.9, queryVector: q }, patient(), emptyMemo());
       const ids = output.topCategories.map((c) => c.id);
