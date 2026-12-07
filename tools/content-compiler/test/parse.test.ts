@@ -40,8 +40,9 @@ describe('一覧xlsxからのビルド', () => {
     expect(bundle.emotions).toHaveLength(12);
     expect(bundle.scenes).toHaveLength(22);
     expect(bundle.behaviors).toHaveLength(31);
-    expect(bundle.advices).toHaveLength(59);
-    expect(bundle.templates.length).toBeGreaterThanOrEqual(140);
+    // 今の一覧 59 ＋ 180例版 40（P11-08）
+    expect(bundle.advices).toHaveLength(99);
+    expect(bundle.templates.length).toBeGreaterThanOrEqual(490);
     // すべての定型文に想定発話が3つ以上ある（仕様5.1）
     for (const t of bundle.templates) expect(t.expectedUtterances.length, t.id).toBeGreaterThanOrEqual(3);
     // 汎用の受け止めの文（4.5）と緊急時の文がある

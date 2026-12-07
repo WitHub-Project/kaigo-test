@@ -3,7 +3,7 @@
 exports[`analyze（語の一致だけ。埋め込みなし） > 仕様9章の形式で出力できる 1`] = `
 {
   "category": {
-    "confidence": 0.6103,
+    "confidence": 0.9976,
     "label": "お家が気になる",
   },
   "emotion": {
@@ -22,24 +22,24 @@ exports[`analyze（語の一致だけ。埋め込みなし） > 仕様9章の形
   "risk": "none",
   "selections": [
     {
-      "next": null,
+      "next": "T1001",
+      "reason": "timeOfDay",
+      "template_id": "T1181",
+      "text": "夕方になると日が落ちて寂しくなりますよね",
+      "type": "empathy",
+    },
+    {
+      "next": "T1013",
       "reason": "patientWords",
       "template_id": "T001",
       "text": "田舎の家が気になるんですね",
       "type": "empathy",
     },
     {
-      "next": null,
+      "next": "T1025",
       "reason": "emotionFit",
       "template_id": "T002",
       "text": "早くお家に帰りたいですよね",
-      "type": "empathy",
-    },
-    {
-      "next": null,
-      "reason": "closeToUtterance",
-      "template_id": "T003",
-      "text": "知らない所にいたら落ち着かないですよね",
       "type": "empathy",
     },
     {
@@ -50,7 +50,7 @@ exports[`analyze（語の一致だけ。埋め込みなし） > 仕様9章の形
       "type": "listening",
     },
     {
-      "next": "T008",
+      "next": "T1026",
       "reason": "emotionFit",
       "template_id": "T007",
       "text": "お茶を一杯飲んでから、一緒にゆっくり考えましょうか",
