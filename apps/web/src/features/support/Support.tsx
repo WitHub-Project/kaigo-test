@@ -18,7 +18,7 @@ import { useSession } from './session';
 import { supportText as M } from '../../messages/screens/support';
 import { fmt } from '../../messages/ja';
 
-type SpeechState = 'off' | 'loading' | 'on' | 'missing' | 'denied' | 'error';
+type SpeechState = 'off' | 'loading' | 'on' | 'paused' | 'missing' | 'denied' | 'error';
 
 /** 押している間だけ、またはタップで切り替える（設定 F-12） */
 function HoldButton({
@@ -222,6 +222,18 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
     }
   }
 
+  /** 一時停止（P12-01）：マイクを止める。「開始」で同じ応対の聞き取りを続ける（モデルは読み込んだまま） */
+  async function pauseListening() {
+    const l = listener.current;
+    listener.current = null;
+    holdKey.current = null;
+    setModeUi('patient');
+    setSpeaking(false);
+    setLevel(0);
+    setSpeech('paused');
+    await l?.stop();
+  }
+
   async function onEvent(e: SpeechEvent) {
     const st = useSession.getState();
     switch (e.type) {
@@ -350,13 +362,18 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const micWeak = !micHelpDismissed && speech === 'on' && (s.lowAsrStreak >= 2 || quietStreak >= 40);
   const idle = speech === 'on' || speech === 'loading' ? undefined : () => void startListening();
   const statusText =
-    speech !== 'on' ? '' : mode === 'caregiver' ? t.support.talking : mode === 'assist' ? t.support.assisting : mode === 'consult' ? t.support.consulting : t.support.listening;
+    speech === 'paused' ? M.t40 : speech !== 'on' ? '' : mode === 'caregiver' ? t.support.talking : mode === 'assist' ? t.support.assisting : mode === 'consult' ? t.support.consulting : t.support.listening;
 
   return (
     <div className="min-h-dvh pb-48">
       <header className="no-print sticky top-0 z-10 space-y-2 border-b border-black/10 bg-paper/95 px-3 py-2 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
         <div className="min-w-0">
           <p className="truncate text-lg font-bold">{s.patient.callName}{M.t05 /* さん */}</p>
+          {speech === 'paused' && (
+            <p className="text-xs" role="status" aria-live="polite">
+              {statusText}
+            </p>
+          )}
           {speech === 'on' && (
             <p className="flex items-center gap-2 text-xs" role="status" aria-live="polite">
               <span className={`inline-block size-2.5 rounded-full ${speaking ? 'bg-red-600' : 'bg-green-600'}`} aria-hidden />
@@ -367,17 +384,17 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
             </p>
           )}
         </div>
-        {/* 開始・クイック・終了は同じ幅で並べる（P11-02） */}
+        {/* 開始・クイック・終了は同じ幅で並べる（P11-02）。聞き取り中は「一時停止」、止めたら「開始」に戻る（P12-01） */}
         <div className="grid grid-cols-3 gap-2">
           <Button
             size="lg"
             variant="primary"
             className="whitespace-nowrap !px-1 !text-base sm:!text-lg"
-            disabled={speech === 'on' || speech === 'loading'}
-            onClick={() => void startListening()}
-            aria-label={t.home.start}
+            disabled={speech === 'loading'}
+            onClick={() => void (speech === 'on' ? pauseListening() : startListening())}
+            aria-label={speech === 'on' ? M.t38 /* 聞き取りを一時停止 */ : t.home.start}
           >
-            {speech === 'on' ? M.t32 /* 🎙️ 聞いています */ : M.t06 /* 🎙️ 開始 */}
+            {speech === 'on' ? M.t36 /* ⏸ 一時停止 */ : M.t06 /* 🎙️ 開始 */}
           </Button>
           <Button size="lg" variant="secondary" className="whitespace-nowrap !px-1 !text-base sm:!text-lg" onClick={() => (setQuick(!quick), setQuickOpen(true))} aria-label={quick ? M.t07 /* 声で入力する */ : t.support.toQuick}>
             {quick ? M.t08 /* 🎙️ 声 */ : M.t09 /* 👆 クイック */}

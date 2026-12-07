@@ -60,3 +60,29 @@ test('状況相談でケース別アドバイスが見つかる', async ({ page 
   await expect(page.locator('ol > li').first()).toBeVisible();
   await expect(page.getByText(/お風呂|入浴/).first()).toBeVisible();
 });
+
+test('ケース集で場面を選ぶと選択肢を畳み、「選び直す」で開ける（P12-03）', async ({ page }) => {
+  await setupWithPatient(page);
+  await page.goto('./#/cases');
+  await page.getByRole('button', { name: '起床・朝' }).click();
+  await expect(page.getByRole('button', { name: /場面：起床・朝/ })).toBeVisible();
+  // ほかの場面は畳まれて見えない
+  await expect(page.locator('button[aria-pressed]')).toHaveCount(0);
+  await page.getByRole('button', { name: /選び直す/ }).click();
+  await expect(page.getByRole('button', { name: /起床・朝/, pressed: true })).toBeVisible();
+  await page.getByRole('button', { name: /起床・朝/ }).click();
+  await expect(page.getByRole('button', { name: /起床・朝/, pressed: false })).toBeVisible();
+});
+
+test('ホーム画面に追加の手順は「端末での手順」で開き、閉じられる（P12-02）', async ({ page }) => {
+  await setupWithPatient(page);
+  await expect(page.getByText(/アイコンから全画面で開けて/)).toBeVisible();
+  const toggle = page.getByRole('button', { name: '端末での手順' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByText('iPhone・iPad（Safari）')).toBeHidden();
+  await toggle.click();
+  await expect(page.getByText('iPhone・iPad（Safari）')).toBeVisible();
+  await expect(page.locator('#install-steps svg').first()).toBeVisible();
+  await page.getByRole('button', { name: '手順を閉じる' }).click();
+  await expect(page.getByText('iPhone・iPad（Safari）')).toBeHidden();
+});
