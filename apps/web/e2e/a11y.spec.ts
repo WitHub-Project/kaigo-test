@@ -24,6 +24,8 @@ for (const dark of [false, true]) {
     await page.getByRole('button', { name: '終了' }).click();
     await page.getByRole('button', { name: '評価せずに終える' }).click();
     // 記録を保存し終えるとホームへ戻る。戻る前に次の画面へ移ると、あとからホームへ戻されてしまう
+    // （聞き取りの画面の「開始」も「聞き取り開始」と読み上げるので、ボタンではなく URL で待つ）
+    await expect(page).toHaveURL(/#\/$/u);
     await expect(page.getByRole('button', { name: /聞き取り開始/ })).toBeVisible();
     for (const [link, name] of [
       ['/patients', '患者'],
