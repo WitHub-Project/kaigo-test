@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMemo, markUsed, recordOutcome, swapNext, toSpecJson } from '../src';
+import { emptyMemo, markUsed, recordOutcome, seededRandom, swapNext, toSpecJson } from '../src';
 import { content, engine, patient } from './helpers';
 
 describe('analyze（語の一致だけ。埋め込みなし）', () => {
@@ -9,8 +9,8 @@ describe('analyze（語の一致だけ。埋め込みなし）', () => {
     expect(output.risk).toBe('none');
     expect(output.category?.id).toBe('U01');
     expect(output.keywords[0]).toBe('田舎の家');
-    expect(output.selections).toHaveLength(3);
-    expect(output.selections.map((s) => s.type)).toEqual(['empathy', expect.any(String), expect.any(String)]);
+    expect(output.selections).toHaveLength(5);
+    expect(output.selections[0]!.type).toBe('empathy');
     expect(new Set(output.selections.map((s) => s.type)).size).toBe(3);
     expect(output.selections.some((s) => s.text.includes('田舎の家'))).toBe(true);
     expect(output.advice?.advice.categoryIds).toContain('U01');
@@ -137,11 +137,11 @@ describe('analyze（語の一致だけ。埋め込みなし）', () => {
   it('次の候補と入れ替えられる', async () => {
     const e = await engine();
     const { output } = e.analyze({ text: '家に帰らないと', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo());
-    const s = output.selections[0]!;
+    const s = output.selections.find((x) => x.next.length > 0)!;
     const swapped = swapNext(s);
     expect(swapped.templateId).toBe(s.next[0]!.templateId);
     expect(swapped.next.at(-1)!.templateId).toBe(s.templateId);
-    expect(swapped.rank).toBe(1);
+    expect(swapped.rank).toBe(s.rank);
   });
 
   it('前回使った転換型で落ち着いたら、会話の流れで加点する', async () => {
@@ -169,7 +169,7 @@ describe('analyze（語の一致だけ。埋め込みなし）', () => {
     const r = e.analyze({ text: 'やっぱり田舎の家に帰らなきゃ', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo());
     const j = toSpecJson(e.index, r.output, r.memo);
     expect(j.category?.label).toBe('お家が気になる');
-    expect(j.selections).toHaveLength(3);
+    expect(j.selections).toHaveLength(5);
     expect(j).toMatchSnapshot();
   });
 });
@@ -222,5 +222,104 @@ describe('心のツボの更新の提案', () => {
     const map = new Map(c.templates.map((x) => [x.id, x]));
     expect(suggestCarePoints({ T007: s }, map, []).map((x) => x.templateId)).toEqual(['T007']);
     expect(suggestCarePoints({ T007: s }, map, [t.textPlain])).toEqual([]);
+  });
+});
+
+describe('候補を5件・カテゴリ内から無作為に（P11-07・ADR-0007）', () => {
+  const input = (seed?: number) => ({ text: '家に帰らないと', method: 'direct' as const, asrConfidence: 0.9, seed });
+  const ids = (o: { selections: { templateId: string }[] }) => o.selections.map((s) => s.templateId);
+
+  it('同じ種なら同じ候補、種を変えると候補が変わる', async () => {
+    const e = await engine(16);
+    const a = e.analyze(input(1), patient(), emptyMemo()).output;
+    const b = e.analyze(input(1), patient(), emptyMemo()).output;
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) seen.add(ids(e.analyze(input(seed), patient(), emptyMemo()).output).join(','));
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('5件はすべて違う文で、3つの類型がそろい、次の候補とも重ならない', async () => {
+    const e = await engine(16);
+    for (let seed = 1; seed <= 20; seed++) {
+      const o = e.analyze(input(seed), patient(), emptyMemo()).output;
+      expect(o.selections).toHaveLength(5);
+      expect(new Set(ids(o)).size).toBe(5);
+      expect(new Set(o.selections.map((s) => s.type)).size).toBe(3);
+      expect(o.selections.map((s) => s.rank)).toEqual([1, 2, 3, 4, 5]);
+      const nexts = o.selections.flatMap((s) => s.next.map((n) => n.templateId));
+      expect(new Set(nexts).size).toBe(nexts.length);
+      expect(nexts.some((n) => ids(o).includes(n))).toBe(false);
+      for (const sel of o.selections) expect(sel.next.every((n) => n.type === sel.type)).toBe(true);
+    }
+  });
+
+  it('カテゴリそのものの文から選ぶ（足りるときは共通の文を使わない）', async () => {
+    const e = await engine(16);
+    const own = new Set((await content()).templates.filter((t) => t.categoryIds.includes('U01')).map((t) => t.id));
+    for (let seed = 1; seed <= 10; seed++) {
+      const o = e.analyze(input(seed), patient(), emptyMemo()).output;
+      expect(ids(o).every((id) => own.has(id))).toBe(true);
+    }
+  });
+
+  it('前に落ち着いた声かけは、種によらず必ず候補に入る', async () => {
+    const e = await engine(16);
+    const first = e.analyze(input(1), patient(), emptyMemo()).output;
+    const pool = first.selections.flatMap((s) => s.next);
+    const target = pool.find((c) => c.type === 'redirect') ?? pool[0]!;
+    const t = (await content()).templates.find((x) => x.id === target.templateId)!;
+    const ctx = { ...patient(), stats: { [t.id]: recordOutcome(undefined, t, 'calm', 1) } };
+    for (let seed = 1; seed <= 20; seed++) {
+      const o = e.analyze(input(seed), ctx, emptyMemo()).output;
+      const hit = o.selections.find((s) => s.templateId === t.id);
+      expect(hit).toBeDefined();
+      expect(hit!.reason.code).toBe('calmedBefore');
+      // 同じ類型の中では先頭に置く
+      expect(o.selections.find((s) => s.type === hit!.type)!.templateId).toBe(t.id);
+    }
+  });
+
+  it('悪化が続いた文は、無作為でも出さない', async () => {
+    const e = await engine(16);
+    const first = e.analyze(input(3), patient(), emptyMemo()).output;
+    const t = (await content()).templates.find((x) => x.id === first.selections[0]!.templateId)!;
+    const ctx = { ...patient(), stats: { [t.id]: recordOutcome(recordOutcome(undefined, t, 'worse', 1), t, 'worse', 2) } };
+    for (let seed = 1; seed <= 20; seed++) {
+      const o = e.analyze(input(seed), ctx, emptyMemo()).output;
+      expect(o.selections.flatMap((s) => [s.templateId, ...s.next.map((n) => n.templateId)])).not.toContain(t.id);
+    }
+  });
+
+  it('怒りが強いときは、無作為でも問いかけのない共感型が先頭', async () => {
+    const e = await engine();
+    for (let seed = 1; seed <= 10; seed++) {
+      const { output } = e.analyze({ text: 'やめろ！触るな！', method: 'direct', asrConfidence: 0.9, voice: 'strong', nonverbal: ['face-angry'], seed }, patient(), emptyMemo());
+      expect(output.selections[0]!.type).toBe('empathy');
+      expect(output.selections[0]!.hasQuestion).toBe(false);
+      expect(output.selections[0]!.reason.code).toBe('angerEmpathyFirst');
+    }
+  });
+
+  it('緊急のときは種によらず、人を呼ぶ文が先頭', async () => {
+    const e = await engine();
+    for (let seed = 1; seed <= 5; seed++) {
+      const { output } = e.analyze({ text: '胸が苦しい', method: 'direct', asrConfidence: 0.9, seed }, patient(), emptyMemo());
+      expect(output.selections[0]!.reason.code).toBe('emergency');
+    }
+  });
+});
+
+describe('seededRandom', () => {
+  it('同じ種で同じ列、0以上1未満', () => {
+    const a = seededRandom(42);
+    const b = seededRandom(42);
+    for (let i = 0; i < 100; i++) {
+      const x = a();
+      expect(x).toBe(b());
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThan(1);
+    }
+    expect(seededRandom(1)()).not.toBe(seededRandom(2)());
   });
 });

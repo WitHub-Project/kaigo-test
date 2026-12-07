@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { setupWithPatient, TEST_PATIENT } from './fixtures';
 
-test('クイック入力で3つの声かけが出て、評価まで記録できる', async ({ page }) => {
+test('クイック入力で5つの声かけが出て、評価まで記録できる', async ({ page }) => {
   await setupWithPatient(page);
   await page.getByRole('link', { name: /クイック入力/ }).click();
   await page.getByRole('button', { name: '「家に帰る」' }).click();
   const cards = page.getByRole('article');
-  await expect(cards).toHaveCount(3);
-  await expect(page.getByRole('article', { name: '共感の声かけ' })).toBeVisible();
+  await expect(cards).toHaveCount(5);
+  await expect(page.getByRole('article', { name: '共感の声かけ' }).first()).toBeVisible();
   await expect(page.getByText('お家が気になる').first()).toBeVisible();
   await cards.first().getByRole('button', { name: 'この声かけを使う' }).click();
   await expect(cards.first().getByRole('button', { name: /使った/ })).toBeVisible();
@@ -26,7 +26,7 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   const input = page.getByPlaceholder('ご本人の言葉を文字で入力');
   await input.fill('家に帰りたい、もう帰らないと');
   await page.getByRole('button', { name: '選ぶ' }).click();
-  await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(page.getByRole('article')).toHaveCount(5);
   await expect(page.getByText(/対応のポイント：/)).toBeVisible();
   // 「次の候補」で入れ替えられる
   const first = page.getByRole('article').first();

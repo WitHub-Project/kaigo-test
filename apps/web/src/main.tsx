@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { useApp } from './app/state';
 import { registerServiceWorker } from './lib/sw-register';
 import './index.css';
 import { mainText as M } from './messages/screens/main';
@@ -16,5 +17,6 @@ if (window.top !== window.self) {
       <App />
     </StrictMode>,
   );
-  registerServiceWorker();
+  // 起動中・初回登録・ロックの画面にいる間だけ、クロスオリジン分離のための読み直しをする
+  registerServiceWorker(() => useApp.getState().phase !== 'ready');
 }

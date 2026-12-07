@@ -19,7 +19,7 @@ for (const dark of [false, true]) {
     await page.getByRole('button', { name: /聞き取り開始/ }).click();
     await page.getByPlaceholder('ご本人の言葉を文字で入力').fill('財布がない');
     await page.getByRole('button', { name: '選ぶ' }).click();
-    await expect(page.getByRole('article')).toHaveCount(3);
+    await expect(page.getByRole('article')).toHaveCount(5);
     await check(page, '聞き取り');
     await page.getByRole('button', { name: '終了' }).click();
     await page.getByRole('button', { name: '評価せずに終える' }).click();

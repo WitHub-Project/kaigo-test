@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { formatBytes } from '../../db/storage';
 import { useNavigate } from 'react-router';
 import { INTENSITY_LABEL, OUTCOME_LABEL, type Outcome } from '@yorisoi/shared';
 import { ai } from '../../ai/client';
@@ -21,8 +22,9 @@ type SpeechState = 'off' | 'loading' | 'on' | 'missing' | 'denied' | 'error';
 
 /** 押している間だけ、またはタップで切り替える（設定 F-12） */
 function HoldButton({
-  hold,
+  hold: holdProp,
   active,
+  idle,
   onStart,
   onEnd,
   children,
@@ -30,12 +32,15 @@ function HoldButton({
 }: {
   hold: boolean;
   active: boolean;
+  /** 聞き取りがまだ始まっていない。押すと聞き取りを始める（P11-02） */
+  idle?: () => void;
   onStart: () => void;
   onEnd: () => void;
   children: ReactNode;
   className?: string;
 }) {
   const down = useRef(false);
+  const hold = holdProp && !idle;
   const end = () => {
     if (!down.current) return;
     down.current = false;
@@ -45,7 +50,7 @@ function HoldButton({
     <button
       type="button"
       aria-pressed={active}
-      className={`min-h-20 flex-1 select-none rounded-2xl px-2 text-lg font-bold text-white touch-none ${active ? 'ring-4 ring-white/80 brightness-110' : 'opacity-90'} ${className}`}
+      className={`flex min-h-24 flex-1 select-none flex-col items-center justify-center gap-1 rounded-2xl px-2 text-lg font-bold leading-tight text-white touch-none sm:text-xl ${active ? 'ring-4 ring-white/80 brightness-110' : idle ? 'opacity-70' : 'opacity-95'} ${className}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (!hold) return;
@@ -56,6 +61,7 @@ function HoldButton({
       onPointerUp={hold ? end : undefined}
       onPointerCancel={hold ? end : undefined}
       onClick={() => {
+        if (idle) return idle();
         if (hold) return;
         if (active) onEnd();
         else onStart();
@@ -76,9 +82,54 @@ function HoldButton({
   );
 }
 
+function cellular(): boolean {
+  const c = (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection;
+  return Boolean(c && (c.type === 'cellular' || c.saveData));
+}
+
+/** 音声認識のモデルがないとき・読み込めなかったときに、その場で取得して聞き取りを始める（P11-01） */
+function SpeechSetup({ onReady }: { onReady: () => void }) {
+  const { models, downloadModels, refreshModels } = useApp();
+  const m = models.speech;
+  const wasDownloading = useRef(false);
+  useEffect(() => {
+    if (m.state === 'unknown') void refreshModels();
+    if (m.state === 'downloading') wasDownloading.current = true;
+    if (m.state === 'ready' && wasDownloading.current) {
+      wasDownloading.current = false;
+      onReady();
+    }
+  }, [m.state, refreshModels, onReady]);
+  const size = m.size ? formatBytes(m.size) : '154MB';
+  if (m.state === 'downloading') {
+    const pct = m.progress ? Math.floor((m.progress.loaded / m.progress.total) * 100) : 0;
+    return (
+      <Banner>
+        <p role="status">{fmt(M.t28 /* 音声認識のモデルを取得しています（{0}%）… */, pct)}</p>
+        <progress max={100} value={pct} className="mt-2 w-full" aria-label={M.t27} />
+      </Banner>
+    );
+  }
+  return (
+    <Banner tone="warn">
+      {m.state === 'error' && m.error ? <p className="mb-2">{fmt(M.t29 /* 音声認識を準備できませんでした：{0} */, m.error)}</p> : <p className="mb-2">{fmt(M.t26 /* 声で聞き取るには… */, size)}</p>}
+      <Button
+        variant="primary"
+        onClick={() => {
+          if (m.state === 'ready') return onReady();
+          if (cellular() && !window.confirm(fmt(M.t31 /* モバイル通信のようです… */, size))) return;
+          void downloadModels('speech');
+        }}
+      >
+        {m.state === 'ready' ? M.t30 /* もう一度試す */ : M.t27 /* 音声認識のモデルを取得する */}
+      </Button>
+    </Banner>
+  );
+}
+
 export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const nav = useNavigate();
-  const { user, patientId, content, settings, models, loadModels, setBusy } = useApp();
+  const { user, patientId, content, settings, loadModels, refreshModels, setBusy } = useApp();
   const s = useSession();
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -92,6 +143,9 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const [voice, setVoice] = useState<'calm' | 'strong' | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
   const [quick, setQuick] = useState(quickInitial);
+  /** クイック入力の選択肢を開いているか。選んだら畳む（P11-06） */
+  const [quickOpen, setQuickOpen] = useState(true);
+  const [quickPicked, setQuickPicked] = useState<string | null>(null);
   const [consult, setConsult] = useState<{ open: boolean; text: string; kind: 'voice' | 'keyword' }>({ open: false, text: '', kind: 'keyword' });
   const [rating, setRating] = useState(false);
   const [micHelpDismissed, setMicHelpDismissed] = useState(false);
@@ -130,12 +184,15 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
   async function startListening() {
     if (listener.current?.active) return;
-    if (models.speech.state !== 'ready') {
+    // 状態は最新のものを見る（取得し終えた直後に呼ばれることがある）
+    if (useApp.getState().models.speech.state === 'unknown') await refreshModels();
+    if (useApp.getState().models.speech.state !== 'ready') {
       setSpeech('missing');
       return;
     }
     setSpeech('loading');
     if (!(await loadModels('speech'))) {
+      // 読み込めなかった理由は SpeechSetup が出す（models.speech.error）
       setSpeech('missing');
       return;
     }
@@ -240,7 +297,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
     nav('/');
   }
 
-  // キーボード（P6-18）：Space の長押しで「話す」、A の長押しで「アシスト」、1〜3で「この声かけを使う」、Shift+1〜3で「次の候補」
+  // キーボード（P6-18）：Space の長押しで「話す」、A の長押しで「アシスト」、1〜5で「この声かけを使う」、Shift+1〜5で「次の候補」
   const holdKey = useRef<string | null>(null);
   useEffect(() => {
     const typing = (e: KeyboardEvent) => (e.target as HTMLElement).closest('input, textarea, select, dialog, button') !== null;
@@ -255,7 +312,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         return;
       }
       const n = Number(e.code.replace('Digit', ''));
-      if (n >= 1 && n <= 3) {
+      if (n >= 1 && n <= 5) {
         e.preventDefault();
         if (e.shiftKey) useSession.getState().swap(n);
         else void useSession.getState().use(n);
@@ -291,13 +348,14 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const out = turn?.output;
   const lowConfidence = out && !turn.categoryCorrected && out.fallback !== 'asr' && (!out.category || out.category.confidence < c.scoring.minCategoryConfidence) && out.topCategories.length > 0;
   const micWeak = !micHelpDismissed && speech === 'on' && (s.lowAsrStreak >= 2 || quietStreak >= 40);
+  const idle = speech === 'on' || speech === 'loading' ? undefined : () => void startListening();
   const statusText =
     speech !== 'on' ? '' : mode === 'caregiver' ? t.support.talking : mode === 'assist' ? t.support.assisting : mode === 'consult' ? t.support.consulting : t.support.listening;
 
   return (
-    <div className="min-h-dvh pb-40">
-      <header className="no-print sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-black/10 bg-paper/95 px-3 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
-        <div className="min-w-0 flex-1">
+    <div className="min-h-dvh pb-48">
+      <header className="no-print sticky top-0 z-10 space-y-2 border-b border-black/10 bg-paper/95 px-3 py-2 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
+        <div className="min-w-0">
           <p className="truncate text-lg font-bold">{s.patient.callName}{M.t05 /* さん */}</p>
           {speech === 'on' && (
             <p className="flex items-center gap-2 text-xs" role="status" aria-live="polite">
@@ -309,29 +367,32 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
             </p>
           )}
         </div>
-        {speech !== 'on' && speech !== 'loading' && !quick && (
-          <Button size="sm" variant="primary" className="whitespace-nowrap" onClick={() => void startListening()} aria-label={t.home.start}>
-            {M.t06 /* 🎙️ 開始 */}</Button>
-        )}
-        <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => setQuick(!quick)} aria-label={quick ? M.t07 /* 声で入力する */ : t.support.toQuick}>
-          {quick ? M.t08 /* 🎙️ 声 */ : M.t09 /* 👆 クイック */}
-        </Button>
-        <Button size="sm" variant="danger" className="whitespace-nowrap" onClick={() => setRating(true)}>
-          {t.support.end}
-        </Button>
+        {/* 開始・クイック・終了は同じ幅で並べる（P11-02） */}
+        <div className="grid grid-cols-3 gap-2">
+          <Button
+            size="lg"
+            variant="primary"
+            className="whitespace-nowrap !px-1 !text-base sm:!text-lg"
+            disabled={speech === 'on' || speech === 'loading'}
+            onClick={() => void startListening()}
+            aria-label={t.home.start}
+          >
+            {speech === 'on' ? M.t32 /* 🎙️ 聞いています */ : M.t06 /* 🎙️ 開始 */}
+          </Button>
+          <Button size="lg" variant="secondary" className="whitespace-nowrap !px-1 !text-base sm:!text-lg" onClick={() => (setQuick(!quick), setQuickOpen(true))} aria-label={quick ? M.t07 /* 声で入力する */ : t.support.toQuick}>
+            {quick ? M.t08 /* 🎙️ 声 */ : M.t09 /* 👆 クイック */}
+          </Button>
+          <Button size="lg" variant="danger" className="whitespace-nowrap !px-1 !text-base sm:!text-lg" onClick={() => setRating(true)}>
+            {t.support.end}
+          </Button>
+        </div>
       </header>
 
       {s.alert && <EmergencyAlert alert={s.alert} onResolve={(r) => void s.resolveAlert(r)} />}
 
       <main className="mx-auto max-w-3xl space-y-4 p-4">
         {speech === 'loading' && <Banner>{t.support.loadingSpeech}</Banner>}
-        {speech === 'missing' && !quick && (
-          <Banner tone="warn">
-            {t.support.modelsMissing}{' '}
-            <button type="button" className="font-bold underline" onClick={() => nav('/settings')}>
-              {M.t10 /* 設定を開く */}</button>
-          </Banner>
-        )}
+        {speech === 'missing' && <SpeechSetup onReady={() => void startListening()} />}
         {notice && (
           <Banner tone="warn">
             {notice}{' '}
@@ -349,14 +410,25 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
               </Button>
               <Button size="sm" onClick={() => setMicHelpDismissed(true)}>
                 {t.support.toAssist}{M.t11 /* （復唱ボタン） */}</Button>
-              <Button size="sm" onClick={() => (setQuick(true), setMicHelpDismissed(true))}>
+              <Button size="sm" onClick={() => (setQuick(true), setQuickOpen(true), setMicHelpDismissed(true))}>
                 {t.support.toQuick}
               </Button>
             </div>
           </Banner>
         )}
 
-        {quick && (
+        {quick && !quickOpen && (
+          <Card>
+            <button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 text-left" aria-expanded={false} onClick={() => setQuickOpen(true)}>
+              <span className="font-bold">
+                {t.home.quick}
+                {quickPicked ? fmt(M.t34 /* ：{0} */, quickPicked) : ''}
+              </span>
+              <span className="whitespace-nowrap rounded-xl border-2 border-black/15 px-3 py-1 text-sm font-bold dark:border-white/20">{M.t35 /* ▼ 選び直す */}</span>
+            </button>
+          </Card>
+        )}
+        {quick && quickOpen && (
           <Card>
             <h2 className="mb-2 font-bold">{t.home.quick}{M.t12 /* ：近いものを選んでください */}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -366,7 +438,11 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                   size="lg"
                   className="!text-base"
                   disabled={s.busy}
-                  onClick={() => void s.submit({ text: '', method: 'quick', categoryOverride: b.categoryId, nonverbal, voice }, b.label)}
+                  onClick={() => {
+                    setQuickPicked(b.label);
+                    setQuickOpen(false);
+                    void s.submit({ text: '', method: 'quick', categoryOverride: b.categoryId, nonverbal, voice }, b.label);
+                  }}
                 >
                   {b.label}
                 </Button>
@@ -508,19 +584,24 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         </Card>
       </main>
 
-      {speech === 'on' && (
-        <nav className="no-print fixed inset-x-0 bottom-0 z-10 flex gap-2 bg-paper/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]/95" aria-label={M.t23 /* 話す人の切り替え */}>
-          <HoldButton hold={settings.talkMode === 'hold'} active={mode === 'caregiver'} onStart={() => void holdStart('caregiver')} onEnd={() => void holdEnd()} className="bg-caregiver">
-            🗣️ {t.support.talk}
+      {/* 話す・アシスト・相談は、聞き取りの状態によらず出す。聞き取り前に押すと聞き取りを始める（P11-02） */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-10 bg-paper/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]/95" aria-label={M.t23 /* 話す人の切り替え */}>
+        {speech !== 'on' && <p className="mb-2 text-center text-sm text-ink/75 dark:text-white/75">{M.t33 /* 押すと聞き取りを始めます */}</p>}
+        <div className="mx-auto flex max-w-3xl gap-2">
+          <HoldButton hold={settings.talkMode === 'hold'} active={mode === 'caregiver'} idle={idle} onStart={() => void holdStart('caregiver')} onEnd={() => void holdEnd()} className="bg-caregiver">
+            <span aria-hidden className="text-2xl">🗣️</span>
+            {t.support.talk}
           </HoldButton>
-          <HoldButton hold={settings.assistMode === 'hold'} active={mode === 'assist'} onStart={() => void holdStart('assist')} onEnd={() => void holdEnd()} className="bg-assist">
-            🔁 {t.support.assist}
+          <HoldButton hold={settings.assistMode === 'hold'} active={mode === 'assist'} idle={idle} onStart={() => void holdStart('assist')} onEnd={() => void holdEnd()} className="bg-assist">
+            <span aria-hidden className="text-2xl">🔁</span>
+            {t.support.assist}
           </HoldButton>
-          <HoldButton hold active={mode === 'consult'} onStart={() => void holdStart('consult')} onEnd={() => void holdEnd()} className="bg-brand">
-            💬 {t.support.consult}
+          <HoldButton hold active={mode === 'consult'} idle={idle} onStart={() => void holdStart('consult')} onEnd={() => void holdEnd()} className="bg-brand">
+            <span aria-hidden className="text-2xl">💬</span>
+            {t.support.consult}
           </HoldButton>
-        </nav>
-      )}
+        </div>
+      </nav>
 
       <Modal open={consult.open} onClose={() => setConsult({ ...consult, open: false })} title={M.t24 /* こんな時どうする？ */} wide>
         <ConsultPanel key={consult.text} initialText={consult.text} ctx={s.ctx} inputKind={consult.kind} />

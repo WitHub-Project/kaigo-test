@@ -1,5 +1,6 @@
 /**
- * 対話のセッション（F-02・F-12・F-15）：入力 → 判断型AI → 3つの声かけ。記録は暗号化して保存する
+ * 対話のセッション（F-02・F-12・F-15）：入力 → 判断型AI → 最大5つの声かけ。記録は暗号化して保存する。
+ * 候補を無作為に選ぶ種（seed）は、訴えごとにここで決めて入力に残す。直し（redo）では同じ種を使い、候補が入れ替わらないようにする（P11-07・ADR-0007）
  */
 import { create } from 'zustand';
 import type { ContentBundle } from '@yorisoi/content-schema';
@@ -20,6 +21,11 @@ import { ai } from '../../ai/client';
 import { newId, store } from '../../app/services';
 import { buildPatientContext } from '../../app/patient-context';
 import type { Patient, SelectionRec, SessionRec, UserRec } from '../../db/types';
+
+/** 訴えごとの種。判断型AIは乱数を使わないので、アプリの側で決めて渡す */
+export function newSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]!;
+}
 
 export interface Turn {
   utteranceId: string;
@@ -108,9 +114,10 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ ...initial, session, patient, ctx, memo: emptyMemo() });
   },
 
-  async submit(input, display) {
+  async submit(raw, display) {
     const { session, ctx, memo } = get();
     if (!session) return;
+    const input: AnalyzeInput = { ...raw, seed: raw.seed ?? newSeed() };
     set({ busy: true });
     try {
       const r = await ai().analyze(input, ctx, memo);

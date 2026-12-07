@@ -85,6 +85,11 @@ export interface AnalyzeInput {
   categoryOverride?: string;
   /** 復唱から取り出した気持ちの手がかり */
   emotionHints?: string[];
+  /**
+   * 候補を無作為に選ぶための種（P11-07・ADR-0007）。アプリが訴えごとに決めて渡し、記録に残す。
+   * 同じ入力と同じ種なら同じ結果になる。省略すると点数の高い順に選ぶ
+   */
+  seed?: number;
 }
 
 export type ReasonCode =
@@ -140,7 +145,7 @@ export interface Candidate {
 export interface Selection extends Candidate {
   rank: number;
   reason: Reason;
-  /** 「次の候補」（同じ類型の次点。点数順） */
+  /** 「次の候補」（同じ類型の、選ばれなかった文） */
   next: Candidate[];
 }
 

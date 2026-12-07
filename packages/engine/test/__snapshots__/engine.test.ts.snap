@@ -22,10 +22,24 @@ exports[`analyze（語の一致だけ。埋め込みなし） > 仕様9章の形
   "risk": "none",
   "selections": [
     {
-      "next": "T002",
+      "next": null,
       "reason": "patientWords",
       "template_id": "T001",
       "text": "田舎の家が気になるんですね",
+      "type": "empathy",
+    },
+    {
+      "next": null,
+      "reason": "emotionFit",
+      "template_id": "T002",
+      "text": "早くお家に帰りたいですよね",
+      "type": "empathy",
+    },
+    {
+      "next": null,
+      "reason": "closeToUtterance",
+      "template_id": "T003",
+      "text": "知らない所にいたら落ち着かないですよね",
       "type": "empathy",
     },
     {

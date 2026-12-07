@@ -5,7 +5,7 @@ import { setupWithPatient } from './fixtures';
 
 /**
  * 音声の流れの E2E（P5-10・P7-03）：モデルを取得して照合・保管し、偽のマイク入力（録音）から
- * 発話区間の検出 → 音声認識 → 判断型AI → 3つの声かけ、までを通す。
+ * 発話区間の検出 → 音声認識 → 判断型AI → 5つの声かけ、までを通す。
  * モデル（pnpm models:fetch）と評価用の録音（.cache/audio）がない環境では飛ばす
  */
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -41,7 +41,7 @@ test('モデルを取得し、録音の声から声かけが出る', async ({ pa
   await expect(page.getByText('聞いています').first()).toBeVisible({ timeout: 120_000 });
   // 録音「やっぱり田舎の家に帰らなきゃ」がくり返し流れる
   await expect(page.getByRole('article').first()).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(page.getByRole('article')).toHaveCount(5);
   await expect(page.getByText(/「.*(家|帰).*」/u).first()).toBeVisible();
   await expect(page.getByText('お家が気になる').first()).toBeVisible();
 

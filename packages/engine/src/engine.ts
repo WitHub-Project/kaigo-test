@@ -1,6 +1,7 @@
 /**
  * 判断型AIの統合 API（P4-21）：analyze()・consult()・rephrase()
- * 決定的：乱数・現在時刻の直接参照を使わず、時刻は Clock から受け取る
+ * 決定的：乱数・現在時刻の直接参照を使わず、時刻は Clock から受け取る。
+ * 候補の無作為な選び方は、入力の種（seed）だけで決まる（ADR-0007）
  */
 import type { ContentBundle, Template } from '@yorisoi/content-schema';
 import { timeOfDayOf, type Clock, type ResponseType, type RiskKind } from '@yorisoi/shared';
@@ -14,7 +15,7 @@ import { slotValues, render } from './insert';
 import { inferReaction, pushTurn } from './memo';
 import { stripRephrase, type RephraseResult } from './rephrase';
 import { checkSafety } from './safety';
-import { decideOrder, rankCandidates, selectThree, type SelectInput } from './select';
+import { decideOrder, rankCandidates, seededRandom, selectCandidates, type SelectInput } from './select';
 import { normalizeText, round4 } from './text';
 import type {
   AnalyzeInput,
@@ -191,7 +192,12 @@ export class Engine {
       const ranked = rankCandidates(this.index, sel, cfg);
       const leadTypes = (this.index.content.emotions.find((e) => e.id === emotion.id)?.leadTypes ?? []) as ResponseType[];
       const order = decideOrder({ emotion, risk: safety.risk, repeatCount, memo: memoNow }, leadTypes);
-      selections = selectThree(ranked, order, cfg, ctx, tod, emotion.id);
+      const catIds = new Set((this.index.templatesByCategory.get(sel.categoryId) ?? []).map((t) => t.id));
+      for (const t of ctx?.ownTemplates ?? []) if (t.categoryIds.includes(sel.categoryId)) catIds.add(t.id);
+      selections = selectCandidates(ranked, order, cfg, ctx, tod, emotion.id, {
+        rng: input.seed === undefined ? undefined : seededRandom(input.seed),
+        inCategory: (id) => catIds.has(id),
+      });
       if (selections.length === 0) {
         noMatch = true;
         fallback = 'category';
