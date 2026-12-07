@@ -105,24 +105,6 @@ export function ConsultPanel({ initialText = '', ctx, inputKind = 'keyword' }: {
         <Button type="submit" variant="primary" disabled={busy}>
           {M.t03 /* 探す */}</Button>
       </form>
-      <details>
-        <summary className="cursor-pointer text-sm font-bold">{M.t04 /* 場面から選ぶ */}</summary>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {c.scenes.map((s) => (
-            <Chip
-              key={s.id}
-              selected={tags.includes(s.id)}
-              onClick={() => {
-                const next = tags.includes(s.id) ? tags.filter((x) => x !== s.id) : [...tags, s.id];
-                setTags(next);
-                void run(next);
-              }}
-            >
-              {s.name}
-            </Chip>
-          ))}
-        </div>
-      </details>
 
       {out && (
         <>

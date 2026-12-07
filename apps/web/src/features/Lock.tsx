@@ -3,7 +3,8 @@ import { useApp } from '../app/state';
 import { store } from '../app/services';
 import type { UserRec } from '../db/types';
 import { VaultError } from '../db/vault';
-import { APP_NAME, t } from '../messages/ja';
+import { t } from '../messages/ja';
+import { AppTitle } from '../ui/AppTitle';
 import { Banner, Button, Card } from '../ui/kit';
 import { PinPad } from '../ui/PinPad';
 import { lockText as M } from '../messages/screens/lock';
@@ -43,7 +44,7 @@ export function Lock() {
 
   return (
     <main className="mx-auto max-w-md space-y-4 p-4">
-      <h1 className="text-2xl font-bold text-brand dark:text-[#9fd1bf]">{APP_NAME}</h1>
+      <AppTitle size="lg" logo />
       <p className="text-lg">🔒 {t.lock.title}</p>
       <Card>
         <h2 className="mb-2 font-bold">{t.lock.choose}</h2>

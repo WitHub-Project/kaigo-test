@@ -3,7 +3,8 @@ import { useApp } from '../app/state';
 import { store } from '../app/services';
 import { VaultError } from '../db/vault';
 import { detectCapabilities } from '../lib/capabilities';
-import { APP_NAME, t } from '../messages/ja';
+import { t } from '../messages/ja';
+import { AppTitle } from '../ui/AppTitle';
 import { Banner, Button, Card, Field, Toggle } from '../ui/kit';
 import { setupText as M } from '../messages/screens/setup';
 
@@ -35,7 +36,7 @@ export function Setup() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 p-4">
-      <h1 className="text-3xl font-bold text-brand dark:text-[#9fd1bf]">{APP_NAME}</h1>
+      <AppTitle size="xl" logo />
       <p>{t.setup.lead}</p>
       <Card>
         <h2 className="mb-2 text-lg font-bold">{t.setup.envTitle}</h2>

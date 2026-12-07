@@ -6,6 +6,10 @@ import type { ReasonCode } from '@yorisoi/engine';
 import type { RiskKind } from '@yorisoi/shared';
 
 export const APP_NAME = '寄り添いノート';
+/** アプリ名に添えるサブタイトル（P11-05） */
+export const APP_SUBTITLE = 'バリデーション・メソッド';
+/** ヘッダーの画像の代替テキスト（P11-09） */
+export const BRAND_NAME = 'Wit Welfare';
 
 export const demoBanner =
   'デモ版です。声かけの文とアドバイスは、専門家の監修を受ける前の原案です。実際のケアでは、施設の方針と専門職の判断を優先してください。';

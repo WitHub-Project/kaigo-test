@@ -62,7 +62,7 @@ export default defineConfig({
       manifest: {
         name: '寄り添いノート（デモ版）',
         short_name: '寄り添いノート',
-        description: '認知症ケアの声かけを端末の中のAIで支える道具（デモ版・未監修）',
+        description: 'バリデーション・メソッドにもとづく認知症ケアの声かけを、端末の中のAIで支える道具（デモ版・未監修）',
         lang: 'ja',
         start_url: base,
         scope: base,
@@ -72,7 +72,7 @@ export default defineConfig({
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       injectManifest: {

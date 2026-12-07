@@ -19,6 +19,7 @@ import { can } from '../lib/permissions';
 import { applyUpdateNow, useSwState } from '../lib/sw-register';
 import { APP_NAME, t } from '../messages/ja';
 import { Banner, Button, DemoBanner } from '../ui/kit';
+import { AppTitle, BrandLogo } from '../ui/AppTitle';
 import { store } from './services';
 import { useApp } from './state';
 import { appText as M } from '../messages/screens/app';
@@ -136,9 +137,12 @@ function TopBar() {
   const user = useApp((s) => s.user);
   if (loc.pathname !== '/') return null;
   return (
-    <header className="no-print flex items-center justify-between px-4 pt-3">
-      <h1 className="text-xl font-bold text-brand dark:text-[#9fd1bf]">{APP_NAME}</h1>
-      <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}{M.t06 /* さん */}</span>
+    <header className="no-print mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3">
+      <AppTitle />
+      <div className="flex flex-col items-end gap-1">
+        <BrandLogo className="h-6 sm:h-8" />
+        <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}{M.t06 /* さん */}</span>
+      </div>
     </header>
   );
 }
@@ -198,7 +202,7 @@ export function App() {
     case 'error':
       return (
         <main className="mx-auto max-w-xl space-y-4 p-6">
-          <h1 className="text-2xl font-bold">{APP_NAME}</h1>
+          <AppTitle size="lg" logo />
           <Banner tone="alert">{M.t08 /* 起動できませんでした： */}{error}</Banner>
           <Button variant="primary" onClick={() => window.location.reload()}>
             {M.t09 /* 読み直す */}</Button>
@@ -207,7 +211,7 @@ export function App() {
     case 'private':
       return (
         <main className="mx-auto max-w-xl space-y-4 p-6">
-          <h1 className="text-2xl font-bold">{APP_NAME}</h1>
+          <AppTitle size="lg" logo />
           <Banner tone="warn">
             {M.t10 /* プライベートブラウズ（シークレットモード）のよう… */}</Banner>
           <Button onClick={ignorePrivate}>{M.t11 /* このまま試す（記録は残りません） */}</Button>

@@ -6,9 +6,15 @@ interface InstallEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+/** ホーム画面から開いているか（iPhone・iPad の Safari は navigator.standalone で知らせる） */
+const standalone = (): boolean =>
+  (window.matchMedia?.('(display-mode: standalone)').matches ?? false) ||
+  (window.matchMedia?.('(display-mode: window-controls-overlay)').matches ?? false) ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
 export const useInstall = create<{ event: InstallEvent | null; installed: boolean }>(() => ({
   event: null,
-  installed: window.matchMedia?.('(display-mode: standalone)').matches ?? false,
+  installed: standalone(),
 }));
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -25,4 +31,3 @@ export async function promptInstall(): Promise<void> {
   useInstall.setState({ event: null });
 }
 
-export const isIos = (): boolean => /iPad|iPhone|iPod/u.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
