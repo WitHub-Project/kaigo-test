@@ -106,7 +106,7 @@ export class Engine {
       !input.categoryOverride &&
       (utterance.length === 0 || (input.asrConfidence !== undefined && input.asrConfidence < cfg.minAsrConfidence));
     if (lowAsr && !emergency) {
-      const slots = slotValues(ctx, tod, undefined);
+      const slots = slotValues(ctx, tod, undefined, now);
       const output: AnalyzeOutput = {
         ...base,
         category: null,
@@ -155,7 +155,7 @@ export class Engine {
 
     // 5. 本人の言葉
     const keywords = input.method === 'quick' ? [] : extractPatientWords(utterance, { avoidTopics }).slice(0, 3);
-    const slots = slotValues(ctx, tod, keywords[0]);
+    const slots = slotValues(ctx, tod, keywords[0], now);
 
     // 直前に使った文への反応を、今の感情から推定して流れの採点に使う
     const memoNow: ConversationMemo = { ...memo, lastReaction: inferReaction(memo.turns[memo.turns.length - 1], emotion) };

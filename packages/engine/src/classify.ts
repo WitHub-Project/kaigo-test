@@ -12,6 +12,22 @@ export interface DictHit {
   categoryId: string;
 }
 
+const HIRAGANA_START = /^[ぁ-ゟ]/u;
+const KANJI = /[㐀-鿿々]/u;
+
+/**
+ * 辞書の語が文に含まれるか。ひらがなで始まる語は、漢字のすぐ後ろでは当てない
+ * （「会いたい」の「いたい」のように、別の語の送りがなを拾わないため：P11-08）
+ */
+export function dictWordIn(folded: string, word: string): boolean {
+  if (!word) return false;
+  const guard = HIRAGANA_START.test(word);
+  for (let i = folded.indexOf(word); i >= 0; i = folded.indexOf(word, i + 1)) {
+    if (!guard || i === 0 || !KANJI.test(folded[i - 1] ?? '')) return true;
+  }
+  return false;
+}
+
 /** 言いかえ辞書を当てる。埋め込みに使う文（辞書の語をそろえた文）も返す */
 export function applyUtteranceDict(index: ContentIndex, text: string): { canonical: string; hits: DictHit[] } {
   const f = fold(text);
@@ -19,7 +35,7 @@ export function applyUtteranceDict(index: ContentIndex, text: string): { canonic
   let canonical = text;
   const used: string[] = [];
   for (const d of index.utteranceDict) {
-    if (!d.folded || !f.includes(d.folded)) continue;
+    if (!dictWordIn(f, d.folded)) continue;
     // 長い語に含まれる短い語は重ねて数えない
     if (used.some((u) => u.includes(d.folded))) continue;
     used.push(d.folded);

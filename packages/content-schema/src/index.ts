@@ -102,6 +102,10 @@ export const SLOT_NAMES = [
   '職員名',
   '食事の時刻',
   'あいさつ',
+  /** 今日の曜日（例：月曜日）。端末の日付から差し込む（P11-08） */
+  '曜日',
+  /** 今年の令和の年（例：8）。端末の日付から差し込む（P11-08） */
+  '令和の年',
 ] as const;
 export type SlotName = (typeof SLOT_NAMES)[number];
 

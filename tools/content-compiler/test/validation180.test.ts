@@ -20,9 +20,14 @@ describe('180例版の表記の変換（P11-08）', () => {
     expect(convertText('（否定せず微笑んで）〇〇さん、こんにちは')).toMatchObject({ text: '{呼び名}さん、こんにちは', textPlain: 'こんにちは', deliveryNote: '否定せず微笑んで' });
   });
 
-  it('曜日・年など、差し込めない欄がある文は使わない', () => {
-    expect(convertText('今日は〇曜日です')).toBeNull();
-    expect(convertText('今は令和{年}年ですよ')).toBeNull();
+  it('曜日・令和の年は端末の日付の差し込みにし、ほかの差し込めない欄がある文は使わない', () => {
+    expect(convertText('今日は〇曜日です。ゴミ出しは私たちがしますから大丈夫ですよ')).toMatchObject({
+      text: '今日は{曜日}です。ゴミ出しは私たちがしますから大丈夫ですよ',
+      textPlain: 'ゴミ出しは私たちがしますから大丈夫ですよ',
+    });
+    expect(convertText('今は令和{年}年ですよ')).toMatchObject({ text: '今は令和{令和の年}年ですよ', textPlain: '' });
+    expect(convertText('〇〇の日ですね')).toBeNull();
+    expect(convertText('{季節}ですね')).toBeNull();
     expect(convertText('お子さんのことが気になりますね')).toMatchObject({ text: 'お子さんのことが気になりますね', changed: false });
   });
 });
@@ -50,7 +55,18 @@ describe('180例版を今の一覧に足す', () => {
     // アドバイスと辞書
     expect(bundle.advices.filter((a) => a.sources.includes(V180_SOURCE))).toHaveLength(40);
     expect(bundle.utteranceDict.some((d) => d.note.includes(V180_SOURCE))).toBe(true);
+    // 場面・行動は今の ID に読みかえる（C01 は夕方・帰ろうとする）
+    const c101 = bundle.advices.find((a) => a.id === 'C101')!;
+    expect(c101.sceneIds).toContain('S17');
+    expect(c101.behaviorIds).toContain('H05');
+    // 状況相談の辞書は、足したアドバイスに結びつく
+    const consult = bundle.consultDict.filter((d) => d.note === V180_SOURCE);
+    expect(consult.length).toBeGreaterThan(50);
+    const advIds = new Set(bundle.advices.map((a) => a.id));
+    for (const d of consult) expect(d.adviceIds.every((id) => advIds.has(id)), d.input).toBe(true);
     // 緊急の問答の受け止めの文は、緊急時に探すカテゴリ（U25）に入る
     expect(bundle.templates.find((t) => t.id === 'T1254')!.categoryIds).toEqual(['U25']);
+    // 「ワンちゃん」「赤ちゃん」・曜日・令和の年の文も入る（除いた文はない）
+    for (const id of ['T1023', 'T1147', 'T1307', 'T1313']) expect(bundle.templates.some((t) => t.id === id), id).toBe(true);
   }, 30000);
 });

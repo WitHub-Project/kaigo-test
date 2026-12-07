@@ -99,18 +99,18 @@ export async function buildContent(channel: 'demo' | 'production'): Promise<{ bu
   );
   let advices = parseAdvices(sheet('①ケース別アドバイス'), templates, scenes, log);
   let utteranceDict = parseUtteranceDict(sheet('①言いかえ辞書_発話'), log);
+  let consultDict = parseConsultDict(sheet('③言いかえ辞書_状況相談'), log);
 
   // 一覧（バリデーション会話180例版）を足す（P11-08）
   const v180 = mergeValidation180(
     await readWorkbook(resolve(SRC, 'validation-180.xlsx')),
-    { categories, templates, utteranceDict, advices },
+    { categories, templates, utteranceDict, advices, consultDict },
     omitComment(readJson<Validation180Map>('validation-180-map.json')),
     log,
   );
-  ({ categories, templates, utteranceDict, advices } = v180);
-  log.warn('180例版', `定型文${v180.added.templates}・カテゴリの例${v180.added.examples}・辞書${v180.added.dict}・アドバイス${v180.added.advices}を足しました（同じ文・差し込めない文${v180.added.skipped}件は除外）`);
+  ({ categories, templates, utteranceDict, advices, consultDict } = v180);
+  log.warn('180例版', `定型文${v180.added.templates}・カテゴリの例${v180.added.examples}・辞書${v180.added.dict}・アドバイス${v180.added.advices}・相談の辞書${v180.added.consult}を足しました（同じ文・差し込めない文${v180.added.skipped}件は除外）`);
   advices = respectfulTitles(advices, behaviors, log);
-  const consultDict = parseConsultDict(sheet('③言いかえ辞書_状況相談'), log);
   // 一覧にない、場面・行動の基本の言葉（P2-12 の原案）
   const extra = readJson<{ terms: Omit<ConsultDictEntry, 'adviceIds' | 'note'>[] }>('consult-terms.json').terms;
   const known = new Set(consultDict.map((d) => d.input));

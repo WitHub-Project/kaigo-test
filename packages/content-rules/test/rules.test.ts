@@ -29,6 +29,10 @@ describe('lintUtteranceText', () => {
   it('おやすみなさい は命令口調にしない、ちゃんと は子ども扱いにしない', () => {
     expect(rules('ゆっくりおやすみなさい')).not.toContain('no-command');
     expect(rules('ちゃんと見ていますね')).not.toContain('no-childish');
+    // 本人を呼ぶのではない「赤ちゃん」「ワンちゃん」は子ども扱いにしない（P11-08）
+    expect(rules('可愛いワンちゃんが待っているんですね')).not.toContain('no-childish');
+    expect(rules('赤ちゃんを授かったお気持ちなんですね')).not.toContain('no-childish');
+    expect(rules('花子ちゃん、ご飯ですよ')).toContain('no-childish');
   });
 
   it('長さと文の数', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMemo, markUsed, recordOutcome, seededRandom, swapNext, toSpecJson } from '../src';
-import { content, engine, patient } from './helpers';
+import { at, content, engine, patient } from './helpers';
 
 describe('analyze（語の一致だけ。埋め込みなし）', () => {
   it('帰宅願望：本人の言葉を差し込み、最初の訴えは共感型を先頭にする', async () => {
@@ -307,6 +307,33 @@ describe('候補を5件・カテゴリ内から無作為に（P11-07・ADR-0007�
       const { output } = e.analyze({ text: '胸が苦しい', method: 'direct', asrConfidence: 0.9, seed }, patient(), emptyMemo());
       expect(output.selections[0]!.reason.code).toBe('emergency');
     }
+  });
+});
+
+describe('言いかえ辞書の当て方（P11-08）', () => {
+  it('ひらがなで始まる語は、漢字の送りがなの中では当てない', async () => {
+    const { dictWordIn } = await import('../src');
+    expect(dictWordIn('しゅじんに会いたい', 'いたい')).toBe(false);
+    expect(dictWordIn('おなかがいたい', 'いたい')).toBe(true);
+    expect(dictWordIn('いたいよ', 'いたい')).toBe(true);
+    expect(dictWordIn('会いたい、あしがいたい', 'いたい')).toBe(true);
+    expect(dictWordIn('家に帰らなきゃ', '帰らなきゃ')).toBe(true);
+  });
+
+  it('「主人に会いたい」は体のつらさにしない', async () => {
+    const e = await engine();
+    const { output } = e.analyze({ text: '主人に会いたい', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo());
+    expect(output.category?.id).not.toBe('U19');
+  });
+});
+
+describe('日付の差し込み（P11-08）', () => {
+  it('曜日と令和の年は、注入された時刻から決まる', async () => {
+    const { slotValues } = await import('../src');
+    const v = slotValues(null, 'daytime', undefined, at(14));
+    expect(v.曜日).toBe('土曜日'); // 2026-12-05
+    expect(v.令和の年).toBe('8');
+    expect(slotValues(null, 'daytime', undefined).曜日).toBeUndefined();
   });
 });
 

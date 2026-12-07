@@ -1,11 +1,11 @@
 /**
  * 一覧（バリデーション会話180例版）を今の一覧に足す（P11-08）
- * - 180例版はカテゴリ・感情のID体系が違うので、validation-180-map.json で今のIDに読みかえる
+ * - 180例版はカテゴリ・感情・場面・行動のID体系が違うので、validation-180-map.json で今のIDに読みかえる
  * - 定型文は T1+3桁、アドバイスは C1+2桁・G1+2桁 の ID にする（今の一覧の ID とぶつからない）
  * - 今の一覧と同じ文は足さない。「〇〇様」などは差し込み欄（{呼び名}・{職員名}）にし、差し込めない欄がある文は足さない
- * - 場面・行動・状況相談の辞書は ID 体系が違うため、今回は足さない（監修で対応づける）
+ * - 状況相談の辞書は、場面・行動を今のIDに読みかえ、アドバイスは足したもの（C1+2桁）に結びつける
  */
-import type { CaseAdvice, Category, Template, UtteranceDictEntry } from '@yorisoi/content-schema';
+import type { CaseAdvice, Category, ConsultDictEntry, Template, UtteranceDictEntry } from '@yorisoi/content-schema';
 import type { ResponseType } from '@yorisoi/shared';
 import { expandIds, parseSlots, parseType, quoted, splitList, templateTimeHints, type IssueLog } from './parse';
 import type { SheetRow } from './xlsx';
@@ -13,6 +13,10 @@ import type { SheetRow } from './xlsx';
 export interface Validation180Map {
   categories: Record<string, string[]>;
   emotions: Record<string, string>;
+  /** 場面（S）。対応するものがなければ空 */
+  scenes: Record<string, string[]>;
+  /** 行動（H）。対応するものがなければ空 */
+  behaviors: Record<string, string[]>;
 }
 
 export interface Validation180Base {
@@ -20,6 +24,7 @@ export interface Validation180Base {
   templates: Template[];
   utteranceDict: UtteranceDictEntry[];
   advices: CaseAdvice[];
+  consultDict: ConsultDictEntry[];
 }
 
 export const V180_SOURCE = '180例版';
@@ -58,11 +63,27 @@ export function convertText(raw: string): ConvertedText | null {
     text = text.replace(/〇〇です/gu, '{職員名}です');
     changed = true;
   }
-  // 曜日・年など、差し込めない欄が残る文は使わない
-  if (/[〇○]/u.test(text) || /\{(?!呼び名\}|職員名\})[^}]*\}/u.test(text)) return null;
+  // 曜日・年は端末の日付から差し込む
+  if (/〇曜日/u.test(text)) {
+    text = text.replace(/〇曜日/gu, '{曜日}');
+    changed = true;
+  }
+  if (/令和\{年\}年/u.test(text)) {
+    text = text.replace(/令和\{年\}年/gu, '令和{令和の年}年');
+    changed = true;
+  }
+  // まだ差し込めない欄が残る文は使わない
+  if (/[〇○]/u.test(text) || /\{(?!呼び名\}|職員名\}|曜日\}|令和の年\})[^}]*\}/u.test(text)) return null;
   const slots = parseSlots(text);
   let textPlain = text;
-  if (slots.includes('職員名')) textPlain = '';
+  if (slots.includes('曜日') || slots.includes('令和の年')) {
+    // 日付の欄を含む文を除いた残り（なければ空＝差し込めないときは使わない）
+    textPlain = text
+      .split(/(?<=。)/u)
+      .filter((x) => !/\{(曜日|令和の年)\}/u.test(x))
+      .join('')
+      .trim();
+  } else if (slots.includes('職員名')) textPlain = '';
   else if (slots.includes('呼び名')) textPlain = text.replace(/^\{呼び名\}さん、/u, '').replace(/\{呼び名\}さん/gu, 'あなた');
   return { text, textPlain, deliveryNote, changed };
 }
@@ -72,13 +93,25 @@ export function mergeValidation180(
   base: Validation180Base,
   map: Validation180Map,
   log: IssueLog,
-): Validation180Base & { added: { templates: number; examples: number; dict: number; advices: number; skipped: number } } {
+): Validation180Base & { added: { templates: number; examples: number; dict: number; advices: number; consult: number; skipped: number } } {
   const sheet = (name: string) => {
     const s = wb.get(name);
     if (!s) throw new Error(`180例版にシート「${name}」がありません`);
     return s;
   };
   const where = (s: string, r: SheetRow) => `180例版 ${s} ${r.row}行目`;
+  /** 場面・行動の ID を今の ID にする（対応がない ID は誤り、対応先が空なら落とす） */
+  const mapTags = (raw: string, w: string): string[] => {
+    const out: string[] = [];
+    for (const id of expandIds(raw)) {
+      const m = id.startsWith('S') ? map.scenes[id] : id.startsWith('H') ? map.behaviors[id] : undefined;
+      if (!m) log.error(w, `場面・行動 ${id} の対応がありません（validation-180-map.json）`);
+      for (const x of m ?? []) if (!out.includes(x)) out.push(x);
+    }
+    return out;
+  };
+  /** アドバイスの ID（C01 → C101、G01 → G101） */
+  const adviceId = (id: string) => id.replace(/^([CG])(d{2})$/u, '$11$2');
   const mapCats = (raw: string, w: string): string[] => {
     const out: string[] = [];
     for (const id of expandIds(raw)) {
@@ -140,7 +173,7 @@ export function mergeValidation180(
     }
     const conv = convertText(get(r, '応対文'));
     if (!conv) {
-      log.warn(w, `${srcId}: 差し込めない欄（曜日・年など）があるため足しません`);
+      log.warn(w, `${srcId}: 差し込めない欄があるため足しません`);
       skipped++;
       continue;
     }
@@ -234,8 +267,8 @@ export function mergeValidation180(
       kind,
       title: get(r, 'ケース'),
       categoryIds,
-      sceneIds: [],
-      behaviorIds: [],
+      sceneIds: kind === 'basics' ? [] : mapTags(get(r, '関連場面'), w),
+      behaviorIds: kind === 'basics' ? [] : mapTags(get(r, '関連行動'), w),
       feelings: get(r, '気持ちの読み取り'),
       checks: [],
       points: [
@@ -254,10 +287,28 @@ export function mergeValidation180(
       timeHints: [],
       sources: [...(qs.length ? qs : splitList(get(r, '出典（問答）'))), V180_SOURCE],
       review: {},
-      draftFields: ['sceneIds', 'behaviorIds', 'relatedTemplateIds'],
+      draftFields: ['categoryIds', 'sceneIds', 'behaviorIds', 'relatedTemplateIds'],
     });
     advCount++;
   }
 
-  return { categories, templates, utteranceDict, advices, added: { templates: added.length, examples, dict, advices: advCount, skipped } };
+  // 5. 言いかえ辞書（状況相談）。同じ入力語は今の一覧を優先する
+  const consultDict = [...base.consultDict];
+  const consultInputs = new Set(consultDict.map((d) => d.input));
+  const adviceIds = new Set(advices.map((a) => a.id));
+  let consult = 0;
+  for (const r of sheet('③言いかえ辞書_状況相談')) {
+    const kind = get(r, '種類');
+    const input = get(r, '入力語');
+    if ((kind !== '言いかえ' && kind !== 'ラベル語' && kind !== '場面語') || !input || consultInputs.has(input)) continue;
+    const w = where('③言いかえ辞書_状況相談', r);
+    const tagIds = mapTags(get(r, '場面・行動'), w);
+    const ids = expandIds(get(r, '候補アドバイス')).map(adviceId).filter((id) => adviceIds.has(id));
+    if (tagIds.length === 0 && ids.length === 0) continue;
+    consultDict.push({ input, normalized: get(r, 'そろえる言葉'), kind, tagIds, adviceIds: ids, note: V180_SOURCE });
+    consultInputs.add(input);
+    consult++;
+  }
+
+  return { categories, templates, utteranceDict, advices, consultDict, added: { templates: added.length, examples, dict, advices: advCount, consult, skipped } };
 }

@@ -15,9 +15,13 @@ export interface SlotValues {
   職員名?: string;
   食事の時刻?: string;
   あいさつ?: string;
+  曜日?: string;
+  令和の年?: string;
 }
 
-export function slotValues(ctx: PatientContext | null, tod: TimeOfDay, patientWords: string | undefined): SlotValues {
+/** 曜日と令和の年は、注入された時刻（Clock）から決める（決定的） */
+export function slotValues(ctx: PatientContext | null, tod: TimeOfDay, patientWords: string | undefined, now?: number): SlotValues {
+  const d = now === undefined ? null : new Date(now);
   const p = ctx?.profile;
   const likes = p?.carePoints.filter((c) => c.kind === 'likes').map((c) => c.content) ?? [];
   const meal =
@@ -34,6 +38,8 @@ export function slotValues(ctx: PatientContext | null, tod: TimeOfDay, patientWo
     職員名: ctx?.staffName || undefined,
     食事の時刻: meal,
     あいさつ: greetingOf(tod),
+    曜日: d ? `${'日月火水木金土'[d.getDay()]}曜日` : undefined,
+    令和の年: d && d.getFullYear() >= 2019 ? String(d.getFullYear() - 2018) : undefined,
   };
 }
 
