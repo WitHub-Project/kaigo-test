@@ -44,6 +44,28 @@ function cspMeta(): Plugin {
   };
 }
 
+/**
+ * onnxruntime-web の WASM が確保するメモリの上限を下げる（P11-10）。
+ * 同梱版は共有メモリの上限を 4GB（65536 ページ）にしている。iPhone・iPad の Safari は共有メモリの上限分を
+ * 先に確保しようとして「RangeError: Out of memory」で失敗するため、上限を ORT_MAX_PAGES にする
+ */
+const ORT_MAX_PAGES = 16384; // 1GB（Chromium で 512MB でも動くことを確かめた。長い発話のために余裕を持たせる）
+const ORT_MEMORY = 'new WebAssembly.Memory({initial:256,maximum:65536,shared:!0})';
+
+function ortMemoryCap(): Plugin {
+  return {
+    name: 'yorisoi-ort-memory-cap',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.includes('onnxruntime-web') || !code.includes('new WebAssembly.Memory(')) return null;
+      if (!code.includes(ORT_MEMORY)) {
+        this.error(`onnxruntime-web のメモリ確保の書き方が変わりました（${id}）。ortMemoryCap を直してください`);
+      }
+      return { code: code.split(ORT_MEMORY).join(ORT_MEMORY.replace('65536', String(ORT_MAX_PAGES))), map: null };
+    },
+  };
+}
+
 export default defineConfig({
   base,
   define: {
@@ -85,7 +107,8 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [ortMemoryCap()] },
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
   build: { target: 'es2022', sourcemap: true },
   server: {
     headers: {
