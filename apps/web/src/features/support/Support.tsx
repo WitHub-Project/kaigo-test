@@ -50,7 +50,7 @@ function HoldButton({
     <button
       type="button"
       aria-pressed={active}
-      className={`flex min-h-24 flex-1 select-none flex-col items-center justify-center gap-1 rounded-2xl px-2 text-lg font-bold leading-tight text-white touch-none sm:text-xl ${active ? 'ring-4 ring-white/80 brightness-110' : idle ? 'opacity-70' : 'opacity-95'} ${className}`}
+      className={`flex min-h-24 flex-1 select-none flex-col items-center justify-center gap-1 rounded-2xl px-2 text-lg font-bold leading-tight text-white touch-none sm:text-xl ${active ? 'ring-4 ring-white/80 brightness-110' : ''} ${className}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (!hold) return;
@@ -585,7 +585,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       </main>
 
       {/* 話す・アシスト・相談は、聞き取りの状態によらず出す。聞き取り前に押すと聞き取りを始める（P11-02） */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-10 bg-paper/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]/95" aria-label={M.t23 /* 話す人の切り替え */}>
+      <nav className="no-print fixed inset-x-0 bottom-0 z-10 bg-paper p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]" aria-label={M.t23 /* 話す人の切り替え */}>
         {speech !== 'on' && <p className="mb-2 text-center text-sm text-ink/75 dark:text-white/75">{M.t33 /* 押すと聞き取りを始めます */}</p>}
         <div className="mx-auto flex max-w-3xl gap-2">
           <HoldButton hold={settings.talkMode === 'hold'} active={mode === 'caregiver'} idle={idle} onStart={() => void holdStart('caregiver')} onEnd={() => void holdEnd()} className="bg-caregiver">
