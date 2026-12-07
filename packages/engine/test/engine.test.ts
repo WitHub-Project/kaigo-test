@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMemo, markUsed, recordOutcome, seededRandom, swapNext, toSpecJson } from '../src';
+import { decideOrder, emptyMemo, markUsed, pickNext, recordOutcome, seededRandom, swapNext, toSpecJson } from '../src';
 import { at, content, engine, patient } from './helpers';
+import type { Selection } from '../src';
 
 describe('analyze（語の一致だけ。埋め込みなし）', () => {
   it('帰宅願望：本人の言葉を差し込み、最初の訴えは共感型を先頭にする', async () => {
@@ -9,10 +10,10 @@ describe('analyze（語の一致だけ。埋め込みなし）', () => {
     expect(output.risk).toBe('none');
     expect(output.category?.id).toBe('U01');
     expect(output.keywords[0]).toBe('田舎の家');
-    expect(output.selections).toHaveLength(5);
+    expect(output.selections).toHaveLength(3);
     expect(output.selections[0]!.type).toBe('empathy');
     expect(new Set(output.selections.map((s) => s.type)).size).toBe(3);
-    expect(output.selections.some((s) => s.text.includes('田舎の家'))).toBe(true);
+    expect(output.selections.flatMap((s) => [s, ...s.next]).some((s) => s.text.includes('田舎の家'))).toBe(true);
     expect(output.advice?.advice.categoryIds).toContain('U01');
   });
 
@@ -169,7 +170,7 @@ describe('analyze（語の一致だけ。埋め込みなし）', () => {
     const r = e.analyze({ text: 'やっぱり田舎の家に帰らなきゃ', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo());
     const j = toSpecJson(e.index, r.output, r.memo);
     expect(j.category?.label).toBe('お家が気になる');
-    expect(j.selections).toHaveLength(5);
+    expect(j.selections).toHaveLength(3);
     expect(j).toMatchSnapshot();
   });
 });
@@ -225,9 +226,10 @@ describe('心のツボの更新の提案', () => {
   });
 });
 
-describe('候補を5件・カテゴリ内から無作為に（P11-07・ADR-0007）', () => {
+describe('類型ごとに1枚・各6件（P14-02・ADR-0008、P11-07・ADR-0007）', () => {
   const input = (seed?: number) => ({ text: '家に帰らないと', method: 'direct' as const, asrConfidence: 0.9, seed });
-  const ids = (o: { selections: { templateId: string }[] }) => o.selections.map((s) => s.templateId);
+  const cards = (o: { selections: Selection[] }) => o.selections.map((s) => [s.templateId, ...s.next.map((n) => n.templateId)]);
+  const ids = (o: { selections: Selection[] }) => cards(o).flat();
 
   it('同じ種なら同じ候補、種を変えると候補が変わる', async () => {
     const e = await engine(16);
@@ -239,27 +241,47 @@ describe('候補を5件・カテゴリ内から無作為に（P11-07・ADR-0007�
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('5件はすべて違う文で、3つの類型がそろい、次の候補とも重ならない', async () => {
+  it('共感・傾聴・転換が1枚ずつで、それぞれ6件。文は重ならない', async () => {
     const e = await engine(16);
     for (let seed = 1; seed <= 20; seed++) {
       const o = e.analyze(input(seed), patient(), emptyMemo()).output;
-      expect(o.selections).toHaveLength(5);
-      expect(new Set(ids(o)).size).toBe(5);
+      expect(o.selections).toHaveLength(3);
       expect(new Set(o.selections.map((s) => s.type)).size).toBe(3);
-      expect(o.selections.map((s) => s.rank)).toEqual([1, 2, 3, 4, 5]);
-      const nexts = o.selections.flatMap((s) => s.next.map((n) => n.templateId));
-      expect(new Set(nexts).size).toBe(nexts.length);
-      expect(nexts.some((n) => ids(o).includes(n))).toBe(false);
-      for (const sel of o.selections) expect(sel.next.every((n) => n.type === sel.type)).toBe(true);
+      expect(o.selections.map((s) => s.rank)).toEqual([1, 2, 3]);
+      for (const sel of o.selections) {
+        expect(sel.next).toHaveLength(5);
+        expect(sel.next.every((n) => n.type === sel.type)).toBe(true);
+      }
+      expect(new Set(ids(o)).size).toBe(18);
     }
   });
 
-  it('カテゴリそのものの文から選ぶ（足りるときは共通の文を使わない）', async () => {
+  it('各類型で点数の上位3件は、種によらず必ず入る。残りはカテゴリそのものの文から選ぶ', async () => {
     const e = await engine(16);
     const own = new Set((await content()).templates.filter((t) => t.categoryIds.includes('U01')).map((t) => t.id));
-    for (let seed = 1; seed <= 10; seed++) {
+    const base = e.analyze(input(), patient(), emptyMemo()).output;
+    for (const sel of base.selections) {
+      const scores = [sel, ...sel.next].map((c) => c.score);
+      // 種がないときは点数の高い順
+      expect([...scores].sort((x, y) => y - x)).toEqual(scores);
+    }
+    const top3 = cards(base).map((c) => c.slice(0, 3));
+    for (let seed = 1; seed <= 20; seed++) {
       const o = e.analyze(input(seed), patient(), emptyMemo()).output;
-      expect(ids(o).every((id) => own.has(id))).toBe(true);
+      cards(o).forEach((c, i) => {
+        expect(c.slice(0, 3)).toEqual(top3[i]);
+        expect(c.slice(3).every((id) => own.has(id))).toBe(true);
+      });
+    }
+  });
+
+  it('怒りが強いときは、共感型のカードに問いかけを入れない', async () => {
+    const e = await engine();
+    for (let seed = 1; seed <= 10; seed++) {
+      const { output } = e.analyze({ text: 'やめろ！触るな！', method: 'direct', asrConfidence: 0.9, voice: 'strong', nonverbal: ['face-angry'], seed }, patient(), emptyMemo());
+      const emp = output.selections[0]!;
+      expect(emp.type).toBe('empathy');
+      expect([emp, ...emp.next].every((c) => !c.hasQuestion)).toBe(true);
     }
   });
 
@@ -275,7 +297,7 @@ describe('候補を5件・カテゴリ内から無作為に（P11-07・ADR-0007�
       const hit = o.selections.find((s) => s.templateId === t.id);
       expect(hit).toBeDefined();
       expect(hit!.reason.code).toBe('calmedBefore');
-      // 同じ類型の中では先頭に置く
+      // 同じ類型のカードの先頭に置く
       expect(o.selections.find((s) => s.type === hit!.type)!.templateId).toBe(t.id);
     }
   });
@@ -348,5 +370,37 @@ describe('seededRandom', () => {
       expect(x).toBeLessThan(1);
     }
     expect(seededRandom(1)()).not.toBe(seededRandom(2)());
+  });
+});
+
+describe('会話の段階で並べ順を変える（Issue #3・P14-03）', () => {
+  const memo = emptyMemo();
+  const calm = { id: 'E11', intensity: 1 as const };
+  it('最初の訴えは、落ち着いていても共感型が先頭', () => {
+    expect(decideOrder({ emotion: calm, risk: 'none', repeatCount: 1, memo }, []).order[0]).toBe('empathy');
+  });
+  it('2回目で落ち着いて話しているときは傾聴型が先頭', () => {
+    expect(decideOrder({ emotion: calm, risk: 'none', repeatCount: 2, memo }, []).order[0]).toBe('listening');
+  });
+  it('3回目以降は転換型が先頭', () => {
+    expect(decideOrder({ emotion: calm, risk: 'none', repeatCount: 3, memo }, []).order[0]).toBe('redirect');
+  });
+  it('怒りが強いときは、3回目でも共感型が先頭', () => {
+    const d = decideOrder({ emotion: { id: 'E03', intensity: 3 }, risk: 'none', repeatCount: 3, memo }, []);
+    expect(d.order[0]).toBe('empathy');
+    expect(d.rule?.code).toBe('angerEmpathyFirst');
+  });
+});
+
+describe('ほかの候補から選ぶ（P14-02）', () => {
+  it('選んだ文が先頭になり、今の文はその位置に入る', async () => {
+    const e = await engine(16);
+    const s = e.analyze({ text: '家に帰らないと', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo()).output.selections[0]!;
+    const p = pickNext(s, 2);
+    expect(p.templateId).toBe(s.next[2]!.templateId);
+    expect(p.rank).toBe(s.rank);
+    expect(p.next[2]!.templateId).toBe(s.templateId);
+    expect(p.next.map((x) => x.templateId).filter((_, i) => i !== 2)).toEqual(s.next.map((x) => x.templateId).filter((_, i) => i !== 2));
+    expect(pickNext(s, 99)).toBe(s);
   });
 });

@@ -13,7 +13,7 @@ test('外部への通信がなく、患者のデータを送るリクエスト�
   await setupWithPatient(page);
   await page.getByRole('link', { name: /クイック入力/ }).click();
   await page.getByRole('button', { name: '「財布がない」' }).click();
-  await expect(page.getByRole('article')).toHaveCount(5);
+  await expect(page.getByRole('article')).toHaveCount(3);
   await page.getByPlaceholder('ご本人の言葉を文字で入力').fill('家に帰りたい');
   await page.getByRole('button', { name: '選ぶ' }).click();
   await page.getByRole('button', { name: '終了' }).click();
@@ -38,7 +38,7 @@ test('記録は IndexedDB に暗号化して保存され、平文が見えない
   await page.getByRole('button', { name: /聞き取り開始/ }).click();
   await page.getByPlaceholder('ご本人の言葉を文字で入力').fill('お母さんに会いたい');
   await page.getByRole('button', { name: '選ぶ' }).click();
-  await expect(page.getByRole('article')).toHaveCount(5);
+  await expect(page.getByRole('article')).toHaveCount(3);
   const dump = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((res, rej) => {
       const r = indexedDB.open('yorisoi-data');

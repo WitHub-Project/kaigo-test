@@ -5,37 +5,19 @@ import { Button } from '../../ui/kit';
 import { isEmergency, type Alert } from './session';
 import { emergencyText as M } from '../../messages/screens/emergency';
 
-/** 短い警告音（端末の外へは何も送らない） */
-function beep() {
-  try {
-    const ctx = new AudioContext();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.frequency.value = 880;
-    g.gain.value = 0.15;
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.25);
-    o.onended = () => void ctx.close();
-  } catch {
-    /* 音が出せない端末では振動と画面だけで知らせる */
-  }
-}
-
 /**
  * 緊急検知の通知（12.1）。権限・患者の状態に関係なく出す。
- * 本人の痛み・転倒・自傷・虐待の疑いは全画面、徘徊・興奮は上部の帯で知らせる
+ * 本人の痛み・転倒・自傷・虐待の疑いは全画面、徘徊・興奮は上部の帯で知らせる。
+ * 音は鳴らさない（Issue #3・P14-05：ご本人の前で警告音を鳴らさない）。振動と画面で知らせる
  */
 export function EmergencyAlert({ alert, onResolve }: { alert: Alert; onResolve: (r: 'handled' | 'dismissed') => void }) {
   const full = isEmergency(alert.risk);
   useEffect(() => {
     navigator.vibrate?.(full ? [400, 150, 400, 150, 400] : [200, 100, 200]);
-    beep();
     if (!full) return;
     const id = window.setInterval(() => {
       navigator.vibrate?.([300, 150, 300]);
-      beep();
-    }, 4000);
+      }, 4000);
     return () => window.clearInterval(id);
   }, [alert.id, full]);
   if (alert.risk === 'none') return null;

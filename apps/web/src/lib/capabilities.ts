@@ -34,7 +34,7 @@ export function detectCapabilities(): Capability[] {
     { id: 'sw', label: M.t13 /* オフライン（Service Worker） */, ok: 'serviceWorker' in navigator, impact: M.t14 /* 通信なしでは起動できません */, required: false },
     { id: 'wakelock', label: M.t15 /* 画面を点けたままにする（Wake Lock） */, ok: Boolean(nav.wakeLock), impact: M.t16 /* 聞き取り中に画面が消えると止まります。端末の自動… */, required: false },
     { id: 'persist', label: M.t17 /* 保存の永続化 */, ok: Boolean(navigator.storage?.persist), impact: M.t18 /* ブラウザが記録を消すことがあります。こまめに書き… */, required: false },
-    { id: 'vibrate', label: M.t19 /* 振動 */, ok: 'vibrate' in navigator, impact: M.t20 /* 緊急通知は音と画面の点滅だけで知らせます */, required: false },
+    { id: 'vibrate', label: M.t19 /* 振動 */, ok: 'vibrate' in navigator, impact: M.t20 /* 緊急通知は画面の表示と点滅だけで知らせます（音は鳴らしません） */, required: false },
     { id: 'isolated', label: M.t21 /* クロスオリジン分離 */, ok: Boolean(globalThis.crossOriginIsolated), impact: M.t22 /* 影響は小さい（AIは1スレッドで動きます） */, required: false },
   ];
 }

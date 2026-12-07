@@ -1,7 +1,7 @@
 /**
  * 絞り込み・除外（P4-09）、採点（P4-10）、患者ごとの学習（P4-11）、候補の選択と並べ順（P4-12・P11-07）、理由（P4-15）
  * 点数 = Σ 係数 × 要素（PLAN 3.3）。同点は ID の順。
- * 候補は最大5件。前に落ち着いた声かけを先に入れ、残りはカテゴリ内から無作為に選ぶ（P11-07）。
+ * 候補は類型ごとに1枚・各6件。点数の上位3件と前に落ち着いた声かけを必ず入れ、残りはカテゴリ内から無作為に選ぶ（P14-02）。
  * 無作為の選び方は、アプリが渡す種（seed）から決まる擬似乱数で行い、Math.random は使わない（ADR-0007）
  */
 import type { ScoringConfig, Template } from '@yorisoi/content-schema';
@@ -170,9 +170,10 @@ export function decideOrder(
   if (s.emotion.id === 'E03' && s.emotion.intensity >= 3) return { order: rest('empathy'), rule: { code: 'angerEmpathyFirst' } };
   if (s.risk === 'wandering') return { order: rest('redirect'), rule: { code: 'wanderingRedirect' } };
   if (s.repeatCount >= 3) return { order: rest('redirect'), rule: { code: 'repeatRedirect', params: { count: s.repeatCount } } };
+  // 会話の段階（Issue #3）：最初の訴えは共感型、落ち着いて話しているときは傾聴型、3回目以降は転換型（上）を先頭にする
+  if (s.repeatCount <= 1) return { order: rest('empathy'), rule: { code: 'firstAppeal' } };
   const calm = s.emotion.id === 'E11' || s.emotion.id === 'E12' || (s.memo.lastReaction === 'calm' && s.emotion.intensity <= 1);
   if (calm) return { order: rest('listening'), rule: { code: 'listenWhenCalm' } };
-  if (s.repeatCount <= 1) return { order: rest('empathy'), rule: { code: 'firstAppeal' } };
   return { order: rest(leadTypes[0] ?? 'empathy'), rule: null };
 }
 
@@ -199,8 +200,10 @@ export function reasonFor(c: Candidate, cfg: ScoringConfig, ctx: PatientContext 
   return { code: 'closeToUtterance' };
 }
 
-/** 候補の最大の件数（P11-07） */
-export const MAX_SELECTIONS = 5;
+/** 類型ごとの候補の数（P14-02）。共感・傾聴・転換それぞれ1枚のカードに、この数の文を入れる */
+export const CANDIDATES_PER_TYPE = 6;
+/** 点数の高い順に必ず入れる数（P14-02） */
+export const TOP_BY_SCORE = 3;
 
 /** 種から決まる擬似乱数（mulberry32）。同じ種なら同じ列を返す（ADR-0007） */
 export function seededRandom(seed: number): () => number {
@@ -223,18 +226,24 @@ export function isEffective(c: Candidate, ctx: PatientContext | null): boolean {
 export interface PickOptions {
   /** 無作為に選ぶための擬似乱数。省略すると点数の高い順に選ぶ（評価・テスト用） */
   rng?: () => number;
-  /** カテゴリそのものの文か（共通の文より先に選ぶ） */
+  /** カテゴリそのものの文か（無作為に選ぶときは共通の文より先に選ぶ） */
   inCategory?: (templateId: string) => boolean;
-  limit?: number;
-  nextLimit?: number;
+  /** 類型ごとの候補の数 */
+  perType?: number;
+  /** 点数の高い順に必ず入れる数 */
+  topByScore?: number;
 }
 
+/** 怒りが強い・高ぶっているときは、共感型のカードに問いかけを入れない（4.3・Issue #3） */
+const NO_QUESTION_RULES = ['angerEmpathyFirst', 'agitationNoQuestion'];
+
 /**
- * 候補を最大5件選ぶ（P11-07）
- * 1. この方で前に落ち着いた声かけを、本人に合う度合い（fit）の高い順に入れる
- * 2. まだ出ていない類型を、並べ順の規則の順に1件ずつ、カテゴリ内から無作為に入れる
+ * 類型（共感・傾聴・転換）ごとに1枚のカードを作り、それぞれ最大6件の文を入れる（P14-02、ADR-0008）
+ * 1. その類型で点数の高い上位3件を必ず入れる
+ * 2. この方で前に落ち着いた声かけを、本人に合う度合い（fit）の高い順に入れる（P11-07 を引き継ぐ）
  * 3. 残りの枠を、カテゴリ内（足りなければ共通の文）から無作為に埋める
- * 並べ順は類型の規則（4.3）を保ち、同じ類型の中では落ち着いた声かけを先にする
+ * カードの先頭は、前に落ち着いた声かけ → 点数の高い順。カードの並べ順は類型の規則（4.3）に従う。
+ * 怒りが強いときは、共感型のカードに問いかけを含む文を入れない（先頭は必ず問いかけのない共感型）
  */
 export function selectCandidates(
   ranked: Record<ResponseType, Candidate[]>,
@@ -245,71 +254,51 @@ export function selectCandidates(
   emotionId: string,
   opts: PickOptions = {},
 ): Selection[] {
-  const limit = opts.limit ?? MAX_SELECTIONS;
-  const nextLimit = opts.nextLimit ?? 4;
+  const perType = opts.perType ?? CANDIDATES_PER_TYPE;
+  const top = Math.min(opts.topByScore ?? TOP_BY_SCORE, perType);
   const inCategory = opts.inCategory ?? (() => true);
-  const all = order.order.flatMap((type) => ranked[type]);
-  const picked: Candidate[] = [];
-  const has = (c: Candidate) => picked.some((p) => p.templateId === c.templateId);
-  const remaining = (list: Candidate[]) => list.filter((c) => !has(c));
-  const draw = (list: Candidate[]): Candidate | undefined => {
-    const rest = remaining(list);
-    const own = rest.filter((c) => inCategory(c.templateId));
-    const from = own.length ? own : rest;
-    if (!from.length) return undefined;
-    return opts.rng ? from[Math.floor(opts.rng() * from.length)] : from[0];
-  };
+  const noQuestion = order.rule !== null && NO_QUESTION_RULES.includes(order.rule.code);
+  const out: Selection[] = [];
 
-  // 1. 前に落ち着いた声かけ
-  const effective = all.filter((c) => isEffective(c, ctx)).sort((a, b) => b.breakdown.fit - a.breakdown.fit || byScoreThenId(a, b));
-  for (const c of effective) if (picked.length < limit && !has(c)) picked.push(c);
-  // 2. まだ出ていない類型
   for (const type of order.order) {
-    if (picked.length >= limit) break;
-    if (picked.some((p) => p.type === type)) continue;
-    const c = draw(ranked[type]);
-    if (c) picked.push(c);
-  }
-  // 3. 残りの枠
-  while (picked.length < limit) {
-    const c = draw(all);
-    if (!c) break;
-    picked.push(c);
-  }
-
-  const typeIndex = (t: ResponseType) => order.order.indexOf(t);
-  const sorted = picked
-    .map((c, i) => ({ c, i, eff: isEffective(c, ctx) }))
-    .sort((a, b) => typeIndex(a.c.type) - typeIndex(b.c.type) || Number(b.eff) - Number(a.eff) || a.i - b.i)
-    .map((x) => x.c);
-
-  // 「次の候補」は、同じ類型の選ばれなかった文を、カード同士で重ならないように分ける
-  const spare: Record<ResponseType, Candidate[]> = { empathy: [], listening: [], redirect: [] };
-  for (const type of RESPONSE_TYPES) {
-    const rest = remaining(ranked[type]);
-    if (opts.rng) {
-      for (let i = rest.length - 1; i > 0; i--) {
-        const j = Math.floor(opts.rng() * (i + 1));
-        [rest[i], rest[j]] = [rest[j]!, rest[i]!];
-      }
+    let list = ranked[type];
+    if (noQuestion && type === 'empathy') {
+      const plain = list.filter((c) => !c.hasQuestion);
+      if (plain.length) list = plain;
     }
-    spare[type] = rest;
-  }
-  const sameType = (type: ResponseType) => sorted.filter((c) => c.type === type).length;
-  const seen: Record<ResponseType, number> = { empathy: 0, listening: 0, redirect: 0 };
-
-  return sorted.map((best, i) => {
-    const rank = i + 1;
-    let reason = reasonFor(best, cfg, ctx, tod, emotionId);
+    if (!list.length) continue;
+    const picked: Candidate[] = [];
+    const has = (c: Candidate) => picked.some((p) => p.templateId === c.templateId);
+    // 1. 点数の上位
+    for (const c of list.slice(0, top)) picked.push(c);
+    // 2. 前に落ち着いた声かけ
+    const effective = list.filter((c) => isEffective(c, ctx)).sort((a, b) => b.breakdown.fit - a.breakdown.fit || byScoreThenId(a, b));
+    for (const c of effective) if (picked.length < perType && !has(c)) picked.push(c);
+    // 3. 残りの枠は無作為に（種がないときは点数の高い順）
+    while (picked.length < perType) {
+      const rest = list.filter((c) => !has(c));
+      const own = rest.filter((c) => inCategory(c.templateId));
+      const from = own.length ? own : rest;
+      if (!from.length) break;
+      picked.push(opts.rng ? from[Math.floor(opts.rng() * from.length)]! : from[0]!);
+    }
+    // 前に落ち着いた声かけを先頭に。ほかは選んだ順（点数の上位 → 無作為）
+    const sorted = picked
+      .map((c, i) => ({ c, i, eff: isEffective(c, ctx) }))
+      .sort((a, b) => Number(b.eff) - Number(a.eff) || (a.eff && b.eff ? b.c.breakdown.fit - a.c.breakdown.fit : 0) || a.i - b.i)
+      .map((x) => x.c);
+    const [best, ...next] = sorted;
+    const rank = out.length + 1;
+    let reason = reasonFor(best!, cfg, ctx, tod, emotionId);
     if (rank === 1 && order.rule && ['angerEmpathyFirst', 'agitationNoQuestion', 'repeatRedirect', 'wanderingRedirect'].includes(order.rule.code)) {
       reason = order.rule;
     }
-    const k = seen[best.type]++;
-    const n = sameType(best.type);
-    const next = spare[best.type]
-      .filter((_, j) => j % n === k)
-      .slice(0, nextLimit)
-      .map((c) => ({ ...c, reason: reasonFor(c, cfg, ctx, tod, emotionId) }));
-    return { ...best, rank, reason, next };
-  });
+    out.push({
+      ...best!,
+      rank,
+      reason,
+      next: next.map((c) => ({ ...c, reason: reasonFor(c, cfg, ctx, tod, emotionId) })),
+    });
+  }
+  return out;
 }

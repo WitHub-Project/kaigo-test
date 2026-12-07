@@ -22,24 +22,10 @@ exports[`analyze（語の一致だけ。埋め込みなし） > 仕様9章の形
   "risk": "none",
   "selections": [
     {
-      "next": "T1001",
+      "next": "T001",
       "reason": "timeOfDay",
       "template_id": "T1181",
       "text": "夕方になると日が落ちて寂しくなりますよね",
-      "type": "empathy",
-    },
-    {
-      "next": "T1013",
-      "reason": "patientWords",
-      "template_id": "T001",
-      "text": "田舎の家が気になるんですね",
-      "type": "empathy",
-    },
-    {
-      "next": "T1025",
-      "reason": "emotionFit",
-      "template_id": "T002",
-      "text": "早くお家に帰りたいですよね",
       "type": "empathy",
     },
     {

@@ -11,6 +11,7 @@ import { FirstSteps } from './Help';
 import { InstallCard } from './InstallCard';
 import { ModelCard } from './Models';
 import { homeText as M } from '../messages/screens/home';
+import { naviText } from '../messages/screens/navi';
 import { fmt } from '../messages/ja';
 
 export function Home() {
@@ -45,6 +46,8 @@ export function Home() {
         {can(user, 'dashboard') && <NavTile to="/dashboard" title={M.t08 /* 振り返り */} sub={M.t09 /* 訴えの傾向・効いた声かけ */} icon="📊" />}
         <NavTile to="/print" title={M.t10 /* 印刷 */} sub={M.t11 /* 申し送り用の1枚 */} icon="🖨️" />
       </div>
+      {/* 知って得する！お役立ちナビ（P14-06）。記事は後日載せる */}
+      <NavTile to="/navi" title={naviText.title} sub={naviText.homeSub} icon="💡" />
       <p className="text-center text-sm">
         <Link to="/help" className="underline">
           {M.t12 /* 使い方とよくある質問 */}</Link>

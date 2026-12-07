@@ -11,7 +11,6 @@ import type { AdviceLogRec } from '../../db/types';
 import { can } from '../../lib/permissions';
 import { t } from '../../messages/ja';
 import { Banner, Button, Card, Chip, Modal } from '../../ui/kit';
-import { ConsultPanel } from '../consult/ConsultPanel';
 import { EmergencyAlert } from './Emergency';
 import { AdvicePanel, categoryName, SelectionCard } from './parts';
 import { useSession } from './session';
@@ -146,11 +145,12 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   /** クイック入力の選択肢を開いているか。選んだら畳む（P11-06） */
   const [quickOpen, setQuickOpen] = useState(true);
   const [quickPicked, setQuickPicked] = useState<string | null>(null);
-  const [consult, setConsult] = useState<{ open: boolean; text: string; kind: 'voice' | 'keyword' }>({ open: false, text: '', kind: 'keyword' });
   const [rating, setRating] = useState(false);
   const [micHelpDismissed, setMicHelpDismissed] = useState(false);
   const listener = useRef<Listener | null>(null);
   const mounted = useRef(false);
+  /** モデルの読み込み中に一時停止（クイック入力など）を押したら、読み込み後に聞き取りを始めない（P14-01） */
+  const pauseWanted = useRef(false);
   const live = useRef({ nonverbal, voice });
   live.current = { nonverbal, voice };
   const adviceLog = useRef<AdviceLogRec | null>(null);
@@ -184,6 +184,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
   async function startListening() {
     if (listener.current?.active) return;
+    pauseWanted.current = false;
     // 状態は最新のものを見る（取得し終えた直後に呼ばれることがある）
     if (useApp.getState().models.speech.state === 'unknown') await refreshModels();
     if (useApp.getState().models.speech.state !== 'ready') {
@@ -213,6 +214,11 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         await l.stop();
         return;
       }
+      if (pauseWanted.current) {
+        await l.stop();
+        setSpeech('paused');
+        return;
+      }
       listener.current = l;
       setSpeech('on');
     } catch (e) {
@@ -225,6 +231,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
 
   /** 一時停止（P12-01）：マイクを止める。「開始」で同じ応対の聞き取りを続ける（モデルは読み込んだまま） */
   async function pauseListening() {
+    pauseWanted.current = true;
     const l = listener.current;
     listener.current = null;
     holdKey.current = null;
@@ -247,9 +254,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       }
       case 'transcript': {
         const { nonverbal: nv, voice: vo } = live.current;
-        if (e.mode === 'consult') {
-          setConsult({ open: true, text: e.text, kind: 'voice' });
-        } else if (e.mode === 'assist') {
+        if (e.mode === 'assist') {
           const r = await ai().rephrase(e.text);
           await st.submit({ text: r.text, method: 'assist', asrConfidence: e.confidence, emotionHints: r.emotionIds, nonverbal: nv, voice: vo, soundEvents: e.sounds });
         } else {
@@ -270,6 +275,17 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         break;
       default:
         break;
+    }
+  }
+
+  /** クイック入力に切り替えたら聞き取りを一時停止し、声に戻したら聞き取りを続ける（P14-01） */
+  function setQuickMode(on: boolean) {
+    setQuick(on);
+    setQuickOpen(true);
+    if (on) {
+      if (speech === 'on' || speech === 'loading') void pauseListening();
+    } else if (speech !== 'on' && speech !== 'loading') {
+      void startListening();
     }
   }
 
@@ -310,7 +326,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
     nav('/');
   }
 
-  // キーボード（P6-18）：Space の長押しで「話す」、A の長押しで「アシスト」、1〜5で「この声かけを使う」、Shift+1〜5で「次の候補」
+  // キーボード（P6-18）：Space の長押しで「話す」、A の長押しで「アシスト」、1〜3で「この声かけを使う」、Shift+1〜3で「次の候補」
   const holdKey = useRef<string | null>(null);
   useEffect(() => {
     const typing = (e: KeyboardEvent) => (e.target as HTMLElement).closest('input, textarea, select, dialog, button') !== null;
@@ -325,7 +341,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         return;
       }
       const n = Number(e.code.replace('Digit', ''));
-      if (n >= 1 && n <= 5) {
+      if (n >= 1 && n <= 3) {
         e.preventDefault();
         if (e.shiftKey) useSession.getState().swap(n);
         else void useSession.getState().use(n);
@@ -363,7 +379,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const micWeak = !micHelpDismissed && speech === 'on' && (s.lowAsrStreak >= 2 || quietStreak >= 40);
   const idle = speech === 'on' || speech === 'loading' ? undefined : () => void startListening();
   const statusText =
-    speech === 'paused' ? M.t40 : speech !== 'on' ? '' : mode === 'caregiver' ? t.support.talking : mode === 'assist' ? t.support.assisting : mode === 'consult' ? t.support.consulting : t.support.listening;
+    speech === 'paused' ? M.t40 : speech !== 'on' ? '' : mode === 'caregiver' ? t.support.talking : mode === 'assist' ? t.support.assisting : t.support.listening;
 
   return (
     <div className="min-h-dvh pb-48">
@@ -385,19 +401,9 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
             </p>
           )}
         </div>
-        {/* 開始・クイック・終了は同じ幅で並べる（P11-02）。聞き取り中は「一時停止」、止めたら「開始」に戻る（P12-01） */}
-        <div className="grid grid-cols-3 gap-2">
-          <Button
-            size="lg"
-            variant="primary"
-            className="whitespace-nowrap !px-1 !text-base sm:!text-lg"
-            disabled={speech === 'loading'}
-            onClick={() => void (speech === 'on' ? pauseListening() : startListening())}
-            aria-label={speech === 'on' ? M.t38 /* 聞き取りを一時停止 */ : t.home.start}
-          >
-            {speech === 'on' ? M.t36 /* ⏸ 一時停止 */ : M.t06 /* 🎙️ 開始 */}
-          </Button>
-          <Button size="lg" variant="secondary" className="whitespace-nowrap !px-1 !text-base sm:!text-lg" onClick={() => (setQuick(!quick), setQuickOpen(true))} aria-label={quick ? M.t07 /* 声で入力する */ : t.support.toQuick}>
+        {/* 開始⇆一時停止は下の段に移した（P14-01）。クイック・終了は同じ幅で並べる */}
+        <div className="grid grid-cols-2 gap-2">
+          <Button size="lg" variant="secondary" className="whitespace-nowrap !px-1 !text-base sm:!text-lg" onClick={() => setQuickMode(!quick)} aria-label={quick ? M.t07 /* 声で入力する */ : t.support.toQuick}>
             {quick ? M.t08 /* 🎙️ 声 */ : M.t09 /* 👆 クイック */}
           </Button>
           <Button size="lg" variant="danger" className="whitespace-nowrap !px-1 !text-base sm:!text-lg" onClick={() => setRating(true)}>
@@ -428,7 +434,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
               </Button>
               <Button size="sm" onClick={() => setMicHelpDismissed(true)}>
                 {t.support.toAssist}{M.t11 /* （復唱ボタン） */}</Button>
-              <Button size="sm" onClick={() => (setQuick(true), setQuickOpen(true), setMicHelpDismissed(true))}>
+              <Button size="sm" onClick={() => (setQuickMode(true), setMicHelpDismissed(true))}>
                 {t.support.toQuick}
               </Button>
             </div>
@@ -527,7 +533,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                 content={c}
                 used={turn.used === sel.templateId}
                 onUse={() => void s.use(sel.rank)}
-                onSwap={() => s.swap(sel.rank)}
+                onPick={(i) => s.pick(sel.rank, i)}
                 disabled={s.busy}
               />
             ))}
@@ -614,16 +620,20 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
             <span aria-hidden className="text-2xl">🔁</span>
             {t.support.assist}
           </HoldButton>
-          <HoldButton hold active={mode === 'consult'} idle={idle} onStart={() => void holdStart('consult')} onEnd={() => void holdEnd()} className="bg-brand">
-            <span aria-hidden className="text-2xl">💬</span>
-            {t.support.consult}
-          </HoldButton>
+          {/* 「相談」の場所を、聞き取りの開始⇆一時停止にした（P14-01） */}
+          <button
+            type="button"
+            className={`flex min-h-24 flex-1 select-none flex-col items-center justify-center gap-1 rounded-2xl px-2 text-lg font-bold leading-tight text-white disabled:opacity-60 sm:text-xl ${speech === 'on' ? 'bg-ink dark:bg-white/25' : 'bg-brand'}`}
+            disabled={speech === 'loading'}
+            onClick={() => void (speech === 'on' ? pauseListening() : startListening())}
+            aria-label={speech === 'on' ? M.t38 /* 聞き取りを一時停止 */ : t.home.start}
+          >
+            <span aria-hidden className="text-2xl">{speech === 'on' ? '⏸' : '🎙️'}</span>
+            {speech === 'on' ? M.t41 /* 一時停止 */ : M.t42 /* 開始 */}
+          </button>
         </div>
       </nav>
 
-      <Modal open={consult.open} onClose={() => setConsult({ ...consult, open: false })} title={M.t24 /* こんな時どうする？ */} wide>
-        <ConsultPanel key={consult.text} initialText={consult.text} ctx={s.ctx} inputKind={consult.kind} />
-      </Modal>
 
       <Modal open={rating} onClose={() => setRating(false)} title={t.support.rateTitle}>
         <div className="grid gap-3">

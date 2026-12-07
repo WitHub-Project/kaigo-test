@@ -24,14 +24,15 @@ export function SelectionCard({
   content,
   used,
   onUse,
-  onSwap,
+  onPick,
   disabled,
 }: {
   sel: Selection;
   content: ContentBundle;
   used: boolean;
   onUse: () => void;
-  onSwap: () => void;
+  /** 「ほかの候補」の index 番目を先頭にする（P14-02） */
+  onPick: (index: number) => void;
   disabled?: boolean;
 }) {
   const st = typeStyle[sel.type];
@@ -52,12 +53,31 @@ export function SelectionCard({
         <Button variant={used ? 'primary' : 'secondary'} onClick={onUse} disabled={disabled} aria-pressed={used}>
           {used ? `✓ ${t.support.used}` : t.support.useThis}
         </Button>
-        {sel.next.length > 0 && (
-          <Button variant="ghost" onClick={onSwap} disabled={disabled}>
-            ⟳ {t.support.next}
-          </Button>
-        )}
       </div>
+      {/* 同じ類型のほかの候補（P14-02）。押すと、その文を上の大きな文と入れ替える */}
+      {sel.next.length > 0 && (
+        <div className="mt-3 border-t border-black/10 pt-2 dark:border-white/15">
+          <p className="text-sm font-bold text-ink/75 dark:text-white/75">{fmt(M.t18 /* ほかの候補（{0}件） */, sel.next.length)}</p>
+          <ul className="mt-1 space-y-1">
+            {sel.next.map((n, i) => (
+              <li key={n.templateId}>
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-start gap-2 rounded-xl px-2 py-1.5 text-left text-base leading-snug hover:bg-white/70 disabled:opacity-50 dark:hover:bg-black/20"
+                  onClick={() => onPick(i)}
+                  disabled={disabled}
+                >
+                  <span aria-hidden className="mt-0.5 shrink-0 text-sm font-bold text-ink/75 dark:text-white/75">{i + 2}.</span>
+                  <span>
+                    <span className="sr-only">{M.t19 /* この候補にする： */}</span>
+                    {n.text}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </article>
   );
 }

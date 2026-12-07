@@ -288,3 +288,12 @@ export function toSpecJson(index: ContentIndex, o: AnalyzeOutput, memo: Conversa
     hint: o.hint?.content ?? null,
   };
 }
+
+/** 「ほかの候補」の index 番目を先頭にする（P14-02）。今の文はその位置に入る（並びは変わらない） */
+export function pickNext(sel: Selection, index: number): Selection {
+  const n = sel.next[index];
+  if (!n) return sel;
+  const { next, rank, reason, ...cur } = sel;
+  const rest = next.map((x, i) => (i === index ? { ...cur, reason } : x));
+  return { ...n, rank, reason: n.reason ?? reason, next: rest };
+}

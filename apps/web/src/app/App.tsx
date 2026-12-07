@@ -8,6 +8,7 @@ import { Bench } from '../features/Bench';
 import { Help } from '../features/Help';
 import { History, SessionDetail } from '../features/History';
 import { Home } from '../features/Home';
+import { Navi, NaviArticle } from '../features/Navi';
 import { Lock } from '../features/Lock';
 import { Patients } from '../features/Patients';
 import { Print } from '../features/Print';
@@ -177,6 +178,8 @@ function Shell() {
         <Route path="/backup" element={<Backup />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/navi" element={<Navi />} />
+        <Route path="/navi/:id" element={<NaviArticle />} />
         <Route path="/bench" element={<Bench />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

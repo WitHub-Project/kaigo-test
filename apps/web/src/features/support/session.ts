@@ -1,5 +1,5 @@
 /**
- * 対話のセッション（F-02・F-12・F-15）：入力 → 判断型AI → 最大5つの声かけ。記録は暗号化して保存する。
+ * 対話のセッション（F-02・F-12・F-15）：入力 → 判断型AI → 共感・傾聴・転換のカード（各6件の候補）。記録は暗号化して保存する。
  * 候補を無作為に選ぶ種（seed）は、訴えごとにここで決めて入力に残す。直し（redo）では同じ種を使い、候補が入れ替わらないようにする（P11-07・ADR-0007）
  */
 import { create } from 'zustand';
@@ -8,6 +8,7 @@ import {
   EMERGENCY_RISKS,
   emptyMemo,
   markUsed,
+  pickNext,
   recordOutcome,
   swapNext,
   type AnalyzeInput,
@@ -21,6 +22,7 @@ import { ai } from '../../ai/client';
 import { newId, store } from '../../app/services';
 import { buildPatientContext } from '../../app/patient-context';
 import type { Patient, SelectionRec, SessionRec, UserRec } from '../../db/types';
+import { usedVersion } from '../../lib/used-version';
 
 /** 訴えごとの種。判断型AIは乱数を使わないので、アプリの側で決めて渡す */
 export function newSeed(): number {
@@ -64,6 +66,8 @@ interface SessionState {
   redo(patch: Partial<AnalyzeInput>): Promise<void>;
   use(rank: number): Promise<void>;
   swap(rank: number): void;
+  /** カードの「ほかの候補」の index 番目を先頭にする（P14-02） */
+  pick(rank: number, index: number): void;
   caregiverFix(): Promise<void>;
   soundAlert(risk: RiskKind, matches: string[]): void;
   resolveAlert(resolution: 'handled' | 'dismissed'): Promise<void>;
@@ -91,7 +95,7 @@ const shownOf = (out: AnalyzeOutput): SelectionRec['shown'] =>
     breakdown: s.breakdown,
     reason: s.reason.code,
     type: s.type,
-    alts: s.next.slice(0, 5).map((n) => ({ templateId: n.templateId, breakdown: n.breakdown })),
+    alts: s.next.map((n) => ({ templateId: n.templateId, version: n.version, breakdown: n.breakdown })),
   }));
 
 export const useSession = create<SessionState>((set, get) => ({
@@ -243,6 +247,12 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ turn: { ...turn, swapped: true, selections: turn.selections.map((s) => (s.rank === rank ? swapNext(s) : s)) } });
   },
 
+  pick(rank, index) {
+    const { turn } = get();
+    if (!turn) return;
+    set({ turn: { ...turn, swapped: true, selections: turn.selections.map((s) => (s.rank === rank ? pickNext(s, index) : s)) } });
+  },
+
   async caregiverFix() {
     const { turn, session } = get();
     if (!turn || !session) return;
@@ -292,7 +302,8 @@ export const useSession = create<SessionState>((set, get) => ({
       for (const templateId of session.summary.usedTemplateIds) {
         const id = scope.statId(templateId);
         const prev = await store.templateStats.get(id);
-        const version = shown.find((x) => x.templateId === templateId)?.version ?? 1;
+        // 「ほかの候補」から選んだ文も、表示したときの版で数える（版が違うと学習に使われない）
+        const version = usedVersion(shown, templateId) ?? get().ctx?.ownTemplates.find((x) => x.id === templateId)?.version ?? 1;
         const st = recordOutcome(prev, { id: templateId, version }, outcome, now);
         await store.templateStats.put({ ...st, id, patientId: patient.id });
       }
