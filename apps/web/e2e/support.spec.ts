@@ -66,6 +66,8 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   await page.getByText(/表情・様子（/).click();
   await page.getByRole('button', { name: '涙ぐんでいる' }).click();
   await expect(page.getByRole('button', { name: '涙ぐんでいる' })).toHaveAttribute('aria-pressed', 'true');
+  // 判断し直しが終わるまで待つ（押したときに busy になる）
+  await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
   const redo = page.getByRole('article').first();
   const redoSlides = redo.locator('[aria-roledescription="スライド"] p.text-2xl');
   await expect(redoSlides).toHaveCount(6);
