@@ -330,7 +330,12 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   }
   /** アシスト：一時停止中でも、押したらアシストの状態で聞き取りを始める（P15-04。患者の声として扱わない） */
   function assistStart() {
-    if (listener.current?.active || starting.current) return void holdStart('assist');
+    if (listener.current?.active) return void holdStart('assist');
+    if (starting.current) {
+      // 準備中に一度離していても、押し直したら止めずにアシストで始める
+      pauseWanted.current = false;
+      return void holdStart('assist');
+    }
     heldMode.current = 'assist';
     setModeUi('assist');
     void startListening();

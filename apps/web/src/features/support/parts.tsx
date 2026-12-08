@@ -5,6 +5,7 @@ import { RESPONSE_TYPE_LABEL, TIME_OF_DAY_LABEL, type TimeOfDay } from '@yorisoi
 import { adviceNoteText, consultFlagText, fill, reasonText, t, typeStyle } from '../../messages/ja';
 import { Button, Card } from '../../ui/kit';
 import { FacilityNote } from '../FacilityNote';
+import { slideOrder } from '../../lib/slide-order';
 import { partsText as M } from '../../messages/screens/parts';
 import { fmt } from '../../messages/ja';
 
@@ -36,12 +37,11 @@ export function SelectionCard({
   disabled?: boolean;
 }) {
   const st = typeStyle[sel.type];
-  // スライドの並び（P15-02）：最初に出したときの順に固定する。送るのは輪の回転なので、並びは崩れない
+  // スライドの並び（P15-02）：送るのは輪の回転なので、並びは崩さない。判断し直しで順が変わったら作り直す
   const ids = [sel.templateId, ...sel.next.map((n) => n.templateId)];
-  const setKey = [...ids].sort().join('|');
-  const [base, setBase] = useState({ key: setKey, order: ids });
-  if (base.key !== setKey) setBase({ key: setKey, order: ids });
-  const order = base.key === setKey ? base.order : ids;
+  const [base, setBase] = useState<readonly string[]>(ids);
+  const order = slideOrder(base, ids);
+  if (order !== base) setBase(order);
   const byId = new Map<string, Candidate>([[sel.templateId, sel], ...sel.next.map((n) => [n.templateId, n] as const)]);
   const slides = order.map((id) => byId.get(id)!).filter(Boolean);
   const pos = Math.max(0, order.indexOf(sel.templateId));

@@ -62,6 +62,20 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   await first.getByRole('button', { name: 'この声かけを使う' }).click();
   await expect(first.getByRole('button', { name: /使った/ })).toBeVisible();
   await expect(current).toHaveText(texts[2]!);
+  // 表情・様子を足して判断し直しても、▶ は見えている並びの次へ送る（並びと先頭がずれない）
+  await page.getByText(/表情・様子（/).click();
+  await page.getByRole('button', { name: '涙ぐんでいる' }).click();
+  await expect(page.getByRole('button', { name: '涙ぐんでいる' })).toHaveAttribute('aria-pressed', 'true');
+  const redo = page.getByRole('article').first();
+  const redoSlides = redo.locator('[aria-roledescription="スライド"] p.text-2xl');
+  await expect(redoSlides).toHaveCount(6);
+  const texts2 = await redoSlides.allTextContents();
+  const cur2 = (await redo.locator('[data-current="true"] p.text-2xl').textContent()) ?? '';
+  const i2 = texts2.indexOf(cur2);
+  expect(i2).toBeGreaterThanOrEqual(0);
+  await redo.getByRole('button', { name: '次の候補' }).click();
+  await expect(redo.locator('[data-current="true"] p.text-2xl')).toHaveText(texts2[(i2 + 1) % 6]!);
+  await expect(redo.getByText(`${((i2 + 1) % 6) + 1} / 6`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '終了' }).click();
   await page.getByRole('button', { name: '評価せずに終える' }).click();
 });
