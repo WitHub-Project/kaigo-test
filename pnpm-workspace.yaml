@@ -4,3 +4,6 @@ packages:
   - tools/*
 onlyBuiltDependencies:
   - esbuild
+overrides:
+  # exceljs 4.4.0 が使う unzipper 0.10 に Zip Slip の脆弱性（GHSA-2756-j7rr-9464）。直った版にする
+  unzipper: ^0.12.5
