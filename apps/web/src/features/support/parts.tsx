@@ -54,15 +54,32 @@ export function SelectionCard({
     if (!el || !el.clientWidth) return pos;
     return Math.min(total - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)));
   };
+  /**
+   * アプリが動かしているスクロールの行き先。着くまでは、途中の位置を「指で選んだ」と見なさない
+   * （WebKit は、なめらかなスクロールの途中でスクロールの通知が途切れることがある）
+   */
+  const target = useRef<number | null>(null);
   const settle = () => {
     const k = visible();
+    if (target.current !== null) {
+      if (k === target.current) target.current = null;
+      return;
+    }
     if (k !== pos) onRotate(k - pos);
+  };
+  /** 指・ホイール・キーで動かしたら、アプリのスクロールより人の操作を優先する */
+  const byUser = () => {
+    target.current = null;
   };
   // ボタン・キーで送ったら、その候補までスクロールする
   useEffect(() => {
     const el = scroller.current;
-    if (!el || !el.clientWidth || visible() === pos) return;
+    if (!el || !el.clientWidth || visible() === pos) {
+      target.current = null;
+      return;
+    }
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.current = pos;
     el.scrollTo({ left: pos * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos]);
@@ -87,6 +104,10 @@ export function SelectionCard({
       <div
         ref={scroller}
         onScroll={onScroll}
+        onPointerDown={byUser}
+        onTouchStart={byUser}
+        onWheel={byUser}
+        onKeyDown={byUser}
         role="group"
         aria-label={fmt(M.t22 /* {0}の候補（左右にスライド） */, RESPONSE_TYPE_LABEL[sel.type])}
         tabIndex={0}

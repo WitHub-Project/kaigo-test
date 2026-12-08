@@ -52,7 +52,11 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   await expect(current).toHaveText(texts[5]!);
   await expect(first.getByText('6 / 6', { exact: true })).toBeVisible();
   // 指でスライドした位置（3件目）が、使う声かけになる
-  await first.locator('.snap-x').evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'auto' }));
+  // （指で触れてから動かす。ボタンで送ったスクロールの途中でも、指の操作が優先される）
+  await first.locator('.snap-x').evaluate((el) => {
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    el.scrollTo({ left: el.clientWidth * 2, behavior: 'auto' });
+  });
   await expect(first.getByText('3 / 6', { exact: true })).toBeVisible();
   await expect(current).toHaveText(texts[2]!);
   await first.getByRole('button', { name: 'この声かけを使う' }).click();
