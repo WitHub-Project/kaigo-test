@@ -8,9 +8,8 @@ import {
   EMERGENCY_RISKS,
   emptyMemo,
   markUsed,
-  pickNext,
   recordOutcome,
-  swapNext,
+  rotateSelection,
   type AnalyzeInput,
   type AnalyzeOutput,
   type ConversationMemo,
@@ -65,9 +64,10 @@ interface SessionState {
   /** 今の発話を、条件を変えて判断し直す（場面の修正・非言語サイン・声の強さ） */
   redo(patch: Partial<AnalyzeInput>): Promise<void>;
   use(rank: number): Promise<void>;
+  /** 次の候補へ送る（Shift＋1〜3） */
   swap(rank: number): void;
-  /** カードの「ほかの候補」の index 番目を先頭にする（P14-02） */
-  pick(rank: number, index: number): void;
+  /** カードの候補を steps 件ぶん送る（P15-02、スライド。負の数で戻る） */
+  rotate(rank: number, steps: number): void;
   caregiverFix(): Promise<void>;
   soundAlert(risk: RiskKind, matches: string[]): void;
   resolveAlert(resolution: 'handled' | 'dismissed'): Promise<void>;
@@ -242,15 +242,17 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   swap(rank) {
-    const { turn } = get();
-    if (!turn) return;
-    set({ turn: { ...turn, swapped: true, selections: turn.selections.map((s) => (s.rank === rank ? swapNext(s) : s)) } });
+    get().rotate(rank, 1);
   },
 
-  pick(rank, index) {
+  rotate(rank, steps) {
     const { turn } = get();
     if (!turn) return;
-    set({ turn: { ...turn, swapped: true, selections: turn.selections.map((s) => (s.rank === rank ? pickNext(s, index) : s)) } });
+    const cur = turn.selections.find((s) => s.rank === rank);
+    if (!cur) return;
+    const next = rotateSelection(cur, steps);
+    if (next === cur) return;
+    set({ turn: { ...turn, swapped: true, selections: turn.selections.map((s) => (s.rank === rank ? next : s)) } });
   },
 
   async caregiverFix() {

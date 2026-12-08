@@ -64,6 +64,19 @@ test('モデルを取得し、録音の声から声かけが出る', async ({ pa
   await page.getByRole('button', { name: '聞き取り開始' }).click();
   await expect(page.getByRole('button', { name: '聞き取りを一時停止' })).toBeVisible({ timeout: 60_000 });
 
+  // 「アシスト（復唱）」を押し終えたら、聞き取りも一時停止する（P15-04）
+  const assist = page.getByRole('button', { name: /アシスト（復唱）/ });
+  await assist.dispatchEvent('pointerdown', { pointerId: 1 });
+  await page.waitForTimeout(2500);
+  await assist.dispatchEvent('pointerup', { pointerId: 1 });
+  await expect(page.getByRole('button', { name: '聞き取り開始' })).toBeVisible({ timeout: 30_000 });
+  // 一時停止中にアシストを押すと、アシストの状態で聞き取りを始め、離すとまた一時停止する
+  await assist.dispatchEvent('pointerdown', { pointerId: 1 });
+  await expect(page.getByRole('button', { name: '聞き取りを一時停止' })).toBeVisible({ timeout: 60_000 });
+  await expect(assist).toHaveAttribute('aria-pressed', 'true');
+  await assist.dispatchEvent('pointerup', { pointerId: 1 });
+  await expect(page.getByRole('button', { name: '聞き取り開始' })).toBeVisible({ timeout: 30_000 });
+
   await page.getByRole('button', { name: '終了' }).click();
   await page.getByRole('button', { name: '評価せずに終える' }).click();
   expect(external).toEqual([]);

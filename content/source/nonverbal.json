@@ -19,7 +19,7 @@
   "quickButtons": [
     { "categoryId": "U01", "label": "「家に帰る」" },
     { "categoryId": "U07", "label": "「財布がない」" },
-    { "categoryId": "U09", "label": "「母を探している」" },
+    { "categoryId": "U09", "label": "「人を探している」" },
     { "categoryId": "U02", "label": "「仕事に行く」" },
     { "categoryId": "U04", "label": "「ご飯を食べていない」" },
     { "categoryId": "U03", "label": "「ここはどこ」" },

@@ -4,11 +4,17 @@ import { setupWithPatient, TEST_PATIENT } from './fixtures';
 test('クイック入力で共感・傾聴・転換の3枚（各6件）が出て、評価まで記録できる', async ({ page }) => {
   await setupWithPatient(page);
   await page.getByRole('link', { name: /クイック入力/ }).click();
+  // クイック入力は「人を探している」（P15-01）
+  await expect(page.getByRole('button', { name: '「人を探している」' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '「母を探している」' })).toHaveCount(0);
   await page.getByRole('button', { name: '「家に帰る」' }).click();
   const cards = page.getByRole('article');
   await expect(cards).toHaveCount(3);
-  // 各カードに、ほかの候補が5件（先頭とあわせて6件）
-  for (let i = 0; i < 3; i++) await expect(cards.nth(i).getByRole('button', { name: /この候補にする/ })).toHaveCount(5);
+  // 各カードに候補が6件。1件ずつスライドで出す（P15-02）
+  for (let i = 0; i < 3; i++) {
+    await expect(cards.nth(i).locator('[aria-roledescription="スライド"]')).toHaveCount(6);
+    await expect(cards.nth(i).getByText('1 / 6', { exact: true })).toBeVisible();
+  }
   await expect(page.getByRole('article', { name: '共感の声かけ' }).first()).toBeVisible();
   await expect(page.getByText('お家が気になる').first()).toBeVisible();
   await cards.first().getByRole('button', { name: 'この声かけを使う' }).click();
@@ -30,14 +36,28 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   await page.getByRole('button', { name: '選ぶ' }).click();
   await expect(page.getByRole('article')).toHaveCount(3);
   await expect(page.getByText(/対応のポイント：/)).toBeVisible();
-  // 「ほかの候補」を押すと、上の大きな文と入れ替わる（P14-02）
+  // 候補は1件ずつ。▶・◀ で送り、指でスライドしても替わる（P15-02）
   const first = page.getByRole('article').first();
-  const before = (await first.locator('p.text-2xl').textContent()) ?? '';
-  const alt = first.getByRole('button', { name: /この候補にする/ }).nth(1);
-  const altText = ((await alt.textContent()) ?? '').split('：').slice(1).join('：').trim();
-  await alt.click();
-  await expect(first.locator('p.text-2xl')).toHaveText(altText);
-  await expect(first.getByRole('button', { name: /この候補にする/ }).filter({ hasText: before })).toBeVisible();
+  const slides = first.locator('[aria-roledescription="スライド"]');
+  const current = first.locator('[data-current="true"] p.text-2xl');
+  const texts = await slides.locator('p.text-2xl').allTextContents();
+  await expect(current).toHaveText(texts[0]!);
+  await first.getByRole('button', { name: '次の候補' }).click();
+  await expect(current).toHaveText(texts[1]!);
+  await expect(first.getByText('2 / 6', { exact: true })).toBeVisible();
+  // 送っても、スライドの並びは変わらない
+  expect(await slides.locator('p.text-2xl').allTextContents()).toEqual(texts);
+  await first.getByRole('button', { name: '前の候補' }).click();
+  await first.getByRole('button', { name: '前の候補' }).click();
+  await expect(current).toHaveText(texts[5]!);
+  await expect(first.getByText('6 / 6', { exact: true })).toBeVisible();
+  // 指でスライドした位置（3件目）が、使う声かけになる
+  await first.locator('.snap-x').evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'auto' }));
+  await expect(first.getByText('3 / 6', { exact: true })).toBeVisible();
+  await expect(current).toHaveText(texts[2]!);
+  await first.getByRole('button', { name: 'この声かけを使う' }).click();
+  await expect(first.getByRole('button', { name: /使った/ })).toBeVisible();
+  await expect(current).toHaveText(texts[2]!);
   await page.getByRole('button', { name: '終了' }).click();
   await page.getByRole('button', { name: '評価せずに終える' }).click();
 });

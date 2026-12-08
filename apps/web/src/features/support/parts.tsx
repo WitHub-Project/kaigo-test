@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ContentBundle } from '@yorisoi/content-schema';
-import type { AdviceSelection, Reason, Selection } from '@yorisoi/engine';
+import type { AdviceSelection, Candidate, Reason, Selection } from '@yorisoi/engine';
 import { RESPONSE_TYPE_LABEL, TIME_OF_DAY_LABEL, type TimeOfDay } from '@yorisoi/shared';
 import { adviceNoteText, consultFlagText, fill, reasonText, t, typeStyle } from '../../messages/ja';
 import { Button, Card } from '../../ui/kit';
@@ -24,19 +24,56 @@ export function SelectionCard({
   content,
   used,
   onUse,
-  onPick,
+  onRotate,
   disabled,
 }: {
   sel: Selection;
   content: ContentBundle;
   used: boolean;
   onUse: () => void;
-  /** 「ほかの候補」の index 番目を先頭にする（P14-02） */
-  onPick: (index: number) => void;
+  /** 候補を steps 件ぶん送る（P15-02）。負の数で戻る */
+  onRotate: (steps: number) => void;
   disabled?: boolean;
 }) {
   const st = typeStyle[sel.type];
-  const tpl = content.templates.find((x) => x.id === sel.templateId);
+  // スライドの並び（P15-02）：最初に出したときの順に固定する。送るのは輪の回転なので、並びは崩れない
+  const ids = [sel.templateId, ...sel.next.map((n) => n.templateId)];
+  const setKey = [...ids].sort().join('|');
+  const [base, setBase] = useState({ key: setKey, order: ids });
+  if (base.key !== setKey) setBase({ key: setKey, order: ids });
+  const order = base.key === setKey ? base.order : ids;
+  const byId = new Map<string, Candidate>([[sel.templateId, sel], ...sel.next.map((n) => [n.templateId, n] as const)]);
+  const slides = order.map((id) => byId.get(id)!).filter(Boolean);
+  const pos = Math.max(0, order.indexOf(sel.templateId));
+  const total = slides.length;
+
+  const scroller = useRef<HTMLDivElement>(null);
+  /** 指で送ったときの位置（スクロール位置から求める） */
+  const visible = () => {
+    const el = scroller.current;
+    if (!el || !el.clientWidth) return pos;
+    return Math.min(total - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)));
+  };
+  const settle = () => {
+    const k = visible();
+    if (k !== pos) onRotate(k - pos);
+  };
+  // ボタン・キーで送ったら、その候補までスクロールする
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !el.clientWidth || visible() === pos) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: pos * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos]);
+  // 指を離して止まったら、見えている候補を先頭にする（scrollend がないブラウザは、止まってから少し待つ）
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onScroll = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(settle, 150);
+  };
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+
   return (
     <article className={`rounded-2xl p-4 ring-2 ${st.ring} ${st.bg} ${used ? 'outline-4 outline-brand outline-offset-2' : ''}`} aria-label={fmt(M.t02 /* {0}の声かけ */, RESPONSE_TYPE_LABEL[sel.type])}>
       <div className="flex items-center gap-2 text-sm font-bold">
@@ -46,38 +83,69 @@ export function SelectionCard({
         </span>
         <span className="text-ink/70 dark:text-white/70">{reasonLabel(sel.reason, content)}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold leading-snug">{sel.text}</p>
-      {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">{M.t03 /* 伝え方： */}{tpl.deliveryNote}</p>}
-      {sel.usedPatientWords && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">（{t.support.patientWords}{M.t04 /* を差し込んでいます） */}</p>}
+      {/* 同じ類型の候補を1件ずつ、左右にスライドして選ぶ（P15-02）。見えている文が「この声かけを使う」の対象 */}
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        role="group"
+        aria-label={fmt(M.t22 /* {0}の候補（左右にスライド） */, RESPONSE_TYPE_LABEL[sel.type])}
+        tabIndex={0}
+        className="-mx-1 mt-2 flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {slides.map((c, i) => {
+          const tpl = content.templates.find((x) => x.id === c.templateId);
+          const current = i === pos;
+          return (
+            <div
+              key={c.templateId}
+              role="group"
+              aria-roledescription={M.t19 /* スライド */}
+              aria-label={fmt(M.t18 /* {0} / {1} */, i + 1, total)}
+              aria-hidden={!current}
+              data-current={current}
+              className="w-full shrink-0 snap-center snap-always px-1"
+            >
+              <p className="text-2xl font-bold leading-snug">{c.text}</p>
+              {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">{M.t03 /* 伝え方： */}{tpl.deliveryNote}</p>}
+              {c.usedPatientWords && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">（{t.support.patientWords}{M.t04 /* を差し込んでいます） */}</p>}
+            </div>
+          );
+        })}
+      </div>
+      {total > 1 && (
+        <div className="mt-2 flex items-center justify-center gap-3">
+          <Button variant="ghost" className="!px-5 text-xl" onClick={() => onRotate(-1)} disabled={disabled} aria-label={M.t20 /* 前の候補 */}>
+            ◀
+          </Button>
+          <span className="flex items-center gap-1.5" aria-hidden>
+            {slides.map((c, i) => (
+              <span key={c.templateId} className={`h-2.5 w-2.5 rounded-full ${i === pos ? 'bg-ink dark:bg-white' : 'bg-black/20 dark:bg-white/30'}`} />
+            ))}
+          </span>
+          <span className="min-w-12 text-center text-sm font-bold text-ink/75 dark:text-white/75" aria-live="polite">
+            {fmt(M.t18 /* {0} / {1} */, pos + 1, total)}
+          </span>
+          <Button variant="ghost" className="!px-5 text-xl" onClick={() => onRotate(1)} disabled={disabled} aria-label={t.support.next /* 次の候補 */}>
+            ▶
+          </Button>
+        </div>
+      )}
       <div className="mt-3 flex gap-2">
-        <Button variant={used ? 'primary' : 'secondary'} onClick={onUse} disabled={disabled} aria-pressed={used}>
+        <Button
+          variant={used ? 'primary' : 'secondary'}
+          onClick={() => {
+            // 指で送った直後（止まりきる前）でも、見えている文を使う
+            if (timer.current) clearTimeout(timer.current);
+            settle();
+            onUse();
+          }}
+          disabled={disabled}
+          aria-pressed={used}
+        >
           {used ? `✓ ${t.support.used}` : t.support.useThis}
         </Button>
       </div>
-      {/* 同じ類型のほかの候補（P14-02）。押すと、その文を上の大きな文と入れ替える */}
-      {sel.next.length > 0 && (
-        <div className="mt-3 border-t border-black/10 pt-2 dark:border-white/15">
-          <p className="text-sm font-bold text-ink/75 dark:text-white/75">{fmt(M.t18 /* ほかの候補（{0}件） */, sel.next.length)}</p>
-          <ul className="mt-1 space-y-1">
-            {sel.next.map((n, i) => (
-              <li key={n.templateId}>
-                <button
-                  type="button"
-                  className="flex min-h-11 w-full items-start gap-2 rounded-xl px-2 py-1.5 text-left text-base leading-snug hover:bg-white/70 disabled:opacity-50 dark:hover:bg-black/20"
-                  onClick={() => onPick(i)}
-                  disabled={disabled}
-                >
-                  <span aria-hidden className="mt-0.5 shrink-0 text-sm font-bold text-ink/75 dark:text-white/75">{i + 2}.</span>
-                  <span>
-                    <span className="sr-only">{M.t19 /* この候補にする： */}</span>
-                    {n.text}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {total > 1 && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">{fmt(M.t21 /* 左右にスライドすると、ほかの候補（{0}件）を見られます */, total - 1)}</p>}
     </article>
   );
 }

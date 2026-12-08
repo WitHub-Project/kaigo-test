@@ -9,6 +9,7 @@ import { detectPrivateMode, requestPersistence } from '../db/storage';
 import type { Settings, UserRec } from '../db/types';
 import { DEFAULT_SETTINGS } from '../db/store';
 import { store } from './services';
+import { migrateQuickButtons } from '../lib/quick-buttons';
 
 export type Phase = 'loading' | 'error' | 'private' | 'setup' | 'locked' | 'ready';
 export type ModelState = 'unknown' | 'missing' | 'downloading' | 'ready' | 'loading' | 'error';
@@ -72,6 +73,14 @@ export const useApp = create<AppState>((set, get) => ({
     const settings = await store.settings();
     const content = get().content;
     if (settings.quickButtons.length === 0 && content) settings.quickButtons = content.bundle.quickButtons;
+    // 以前の既定の名前で保存されたボタンは、今の名前にする（P15-01）
+    if (content) {
+      const migrated = migrateQuickButtons(settings.quickButtons, content.bundle.quickButtons);
+      if (migrated !== settings.quickButtons) {
+        settings.quickButtons = migrated;
+        await store.saveSettings({ quickButtons: migrated });
+      }
+    }
     const last = sessionStorage.getItem(LAST_PATIENT);
     set({ user, settings, phase: 'ready', patientId: last });
     await store.audit.append(user.id, 'unlock');

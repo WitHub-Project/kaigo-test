@@ -151,6 +151,10 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const mounted = useRef(false);
   /** モデルの読み込み中に一時停止（クイック入力など）を押したら、読み込み後に聞き取りを始めない（P14-01） */
   const pauseWanted = useRef(false);
+  /** 聞き取りを始めている途中（マイク・モデルの準備中） */
+  const starting = useRef(false);
+  /** 押しているボタン（話す・アシスト）。離したときに、アシストなら聞き取りを一時停止する（P15-04） */
+  const heldMode = useRef<CaptureMode | null>(null);
   const live = useRef({ nonverbal, voice });
   live.current = { nonverbal, voice };
   const adviceLog = useRef<AdviceLogRec | null>(null);
@@ -183,7 +187,21 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   }, []);
 
   async function startListening() {
-    if (listener.current?.active) return;
+    if (listener.current?.active || starting.current) return;
+    starting.current = true;
+    try {
+      await startListeningInner();
+    } finally {
+      starting.current = false;
+      // 始められなかったら、押していたボタンの状態を戻す
+      if (!listener.current) {
+        heldMode.current = null;
+        setModeUi('patient');
+      }
+    }
+  }
+
+  async function startListeningInner() {
     pauseWanted.current = false;
     // 状態は最新のものを見る（取得し終えた直後に呼ばれることがある）
     if (useApp.getState().models.speech.state === 'unknown') await refreshModels();
@@ -220,6 +238,8 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         return;
       }
       listener.current = l;
+      // 準備中に「アシスト」を押したままなら、その状態で聞き始める（P15-04）
+      if (heldMode.current) await l.setMode(heldMode.current);
       setSpeech('on');
     } catch (e) {
       await l.stop().catch(() => undefined);
@@ -235,6 +255,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
     const l = listener.current;
     listener.current = null;
     holdKey.current = null;
+    heldMode.current = null;
     setModeUi('patient');
     setSpeaking(false);
     setLevel(0);
@@ -290,13 +311,29 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   }
 
   async function holdStart(m: CaptureMode) {
+    heldMode.current = m;
     setModeUi(m);
     await listener.current?.setMode(m);
   }
+  /**
+   * ボタンを離したとき：今の区間を締めて、患者の声に戻す。
+   * アシスト（復唱）のあとは、ご本人の声を続けて拾わないように聞き取りを一時停止する（P15-04）。
+   * 復唱した言葉は flush で文字起こしを終えてから止めるので、失われない
+   */
   async function holdEnd() {
+    const m = heldMode.current;
+    heldMode.current = null;
     await listener.current?.flush();
     setModeUi('patient');
     await listener.current?.setMode('patient');
+    if (m === 'assist' && (listener.current?.active || starting.current)) await pauseListening();
+  }
+  /** アシスト：一時停止中でも、押したらアシストの状態で聞き取りを始める（P15-04。患者の声として扱わない） */
+  function assistStart() {
+    if (listener.current?.active || starting.current) return void holdStart('assist');
+    heldMode.current = 'assist';
+    setModeUi('assist');
+    void startListening();
   }
 
   async function logAdvice(patch: Partial<Pick<AdviceLogRec, 'opened' | 'checked' | 'helpful'>>) {
@@ -359,7 +396,8 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
     };
-    // holdStart・holdEnd は ref だけを使う
+    // holdStart・holdEnd（と、その中の pauseListening）は ref と state の setter だけを使うので、最初の関数のままでよい
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (blocked) {
@@ -533,7 +571,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                 content={c}
                 used={turn.used === sel.templateId}
                 onUse={() => void s.use(sel.rank)}
-                onPick={(i) => s.pick(sel.rank, i)}
+                onRotate={(n) => s.rotate(sel.rank, n)}
                 disabled={s.busy}
               />
             ))}
@@ -608,7 +646,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
         </Card>
       </main>
 
-      {/* 話す・アシスト・相談は、聞き取りの状態によらず出す。聞き取り前に押すと聞き取りを始める（P11-02） */}
+      {/* 話す・アシストは、聞き取りの状態によらず出す。聞き取り前に押すと聞き取りを始める（P11-02）。アシストは押したらその状態で始め、終えたら一時停止する（P15-04） */}
       <nav className="no-print fixed inset-x-0 bottom-0 z-10 bg-paper p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:bg-[#121816]" aria-label={M.t23 /* 話す人の切り替え */}>
         {speech !== 'on' && <p className="mb-2 text-center text-sm text-ink/75 dark:text-white/75">{M.t33 /* 押すと聞き取りを始めます */}</p>}
         <div className="mx-auto flex max-w-3xl gap-2">
@@ -616,7 +654,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
             <span aria-hidden className="text-2xl">🗣️</span>
             {t.support.talk}
           </HoldButton>
-          <HoldButton hold={settings.assistMode === 'hold'} active={mode === 'assist'} idle={idle} onStart={() => void holdStart('assist')} onEnd={() => void holdEnd()} className="bg-assist">
+          <HoldButton hold={settings.assistMode === 'hold'} active={mode === 'assist'} onStart={assistStart} onEnd={() => void holdEnd()} className="bg-assist">
             <span aria-hidden className="text-2xl">🔁</span>
             {t.support.assist}
           </HoldButton>

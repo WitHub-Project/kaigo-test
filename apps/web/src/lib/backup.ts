@@ -28,8 +28,23 @@ export interface BackupData {
   stores: Record<StoreName, { id: string }[]>;
 }
 
+export const PASSPHRASE_MIN = 8;
+
+/**
+ * 合言葉の文字数（P15-05）。日本語（ひらがな・漢字・絵文字など）も1字を1文字と数える。
+ * 鍵の導出と同じく NFKC でそろえてから数える（全角・半角の違いは同じ合言葉）
+ */
+export function passphraseLength(passphrase: string): number {
+  return [...passphrase.normalize('NFKC')].length;
+}
+
+/** 2回入れた合言葉が同じか（NFKC でそろえて比べる。鍵の導出と同じ扱い） */
+export function samePassphrase(a: string, b: string): boolean {
+  return a.normalize('NFKC') === b.normalize('NFKC');
+}
+
 export async function exportBackup(store: DataStore, passphrase: string, now: Date): Promise<Blob> {
-  if (passphrase.length < 8) throw new Error(M.t01 /* 合言葉は8文字以上にしてください */);
+  if (passphraseLength(passphrase) < PASSPHRASE_MIN) throw new Error(M.t01 /* 合言葉は8文字以上にしてください */);
   const stores = {} as BackupData['stores'];
   for (const name of STORES) stores[name] = (await store[name].all()) as { id: string }[];
   const data: BackupData = { version: 1, exportedAt: now.toISOString(), stores };

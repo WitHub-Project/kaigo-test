@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideOrder, emptyMemo, markUsed, pickNext, recordOutcome, seededRandom, swapNext, toSpecJson } from '../src';
+import { decideOrder, emptyMemo, markUsed, pickNext, recordOutcome, rotateSelection, seededRandom, swapNext, toSpecJson } from '../src';
 import { at, content, engine, patient } from './helpers';
 import type { Selection } from '../src';
 
@@ -402,5 +402,29 @@ describe('ほかの候補から選ぶ（P14-02）', () => {
     expect(p.next[2]!.templateId).toBe(s.templateId);
     expect(p.next.map((x) => x.templateId).filter((_, i) => i !== 2)).toEqual(s.next.map((x) => x.templateId).filter((_, i) => i !== 2));
     expect(pickNext(s, 99)).toBe(s);
+  });
+});
+
+describe('候補をスライドで送る（P15-02）', () => {
+  const ring = (x: { templateId: string; next: { templateId: string }[] }) => [x.templateId, ...x.next.map((n) => n.templateId)];
+  it('送っても戻しても、輪の順は変わらない', async () => {
+    const e = await engine(16);
+    const s = e.analyze({ text: '家に帰らないと', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo()).output.selections[0]!;
+    const ids = ring(s);
+    expect(ids.length).toBeGreaterThan(2);
+    const f2 = rotateSelection(s, 2);
+    expect(f2.templateId).toBe(ids[2]);
+    expect(ring(f2)).toEqual([...ids.slice(2), ...ids.slice(0, 2)]);
+    expect(f2.rank).toBe(s.rank);
+    const back = rotateSelection(s, -1);
+    expect(back.templateId).toBe(ids.at(-1));
+    expect(ring(rotateSelection(back, 1))).toEqual(ids);
+    expect(ring(rotateSelection(s, ids.length))).toEqual(ids);
+    expect(rotateSelection(s, 0)).toBe(s);
+  });
+  it('ほかの候補がないときはそのまま', async () => {
+    const e = await engine(16);
+    const s = { ...e.analyze({ text: '家に帰らないと', method: 'direct', asrConfidence: 0.9 }, patient(), emptyMemo()).output.selections[0]!, next: [] };
+    expect(rotateSelection(s, 3)).toBe(s);
   });
 });

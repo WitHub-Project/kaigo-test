@@ -251,6 +251,18 @@ export function swapNext(sel: Selection): Selection {
   return { ...n, rank, reason: n.reason ?? reason, next: [...rest, { ...cur, reason }] };
 }
 
+/**
+ * 候補を steps 件ぶん送る（P15-02、スライド）。負の数で前に戻る。
+ * 先頭と「ほかの候補」を1つの輪として回すので、並び（輪の順）は変わらない
+ */
+export function rotateSelection(sel: Selection, steps: number): Selection {
+  const n = sel.next.length + 1;
+  const k = ((Math.trunc(steps) % n) + n) % n;
+  let out = sel;
+  for (let i = 0; i < k; i++) out = swapNext(out);
+  return out;
+}
+
 function pickHint(ctx: PatientContext | null, categoryId: string | null): CarePoint | null {
   if (!ctx) return null;
   const pts = ctx.profile.carePoints;

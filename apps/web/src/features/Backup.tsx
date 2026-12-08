@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { store } from '../app/services';
 import { useApp } from '../app/state';
 import { FREE_PATIENT_LIMIT } from '../db/store';
-import { backupInfo, download, exportBackup, importBackup } from '../lib/backup';
+import { backupInfo, download, exportBackup, importBackup, PASSPHRASE_MIN, passphraseLength, samePassphrase } from '../lib/backup';
 import { fmtDateTime } from '../lib/hooks';
 import { can } from '../lib/permissions';
-import { Banner, Button, Card, Field, Page } from '../ui/kit';
+import { Banner, Button, Card, Field, Page, Toggle } from '../ui/kit';
 import { backupText as M } from '../messages/screens/backup';
 import { fmt } from '../messages/ja';
 
@@ -18,10 +18,15 @@ export function Backup() {
   const [filePass, setFilePass] = useState('');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'alert' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 合言葉を見える形で入れる（P15-05）。隠す欄（password）では日本語を入力できない端末が多いので、既定は表示する */
+  const [showPass, setShowPass] = useState(true);
+  const passType = showPass ? 'text' : 'password';
+  /** 日本語入力の変換中の自動修正・予測を止める */
+  const passAttrs = { type: passType, autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false } as const;
   if (!can(user, 'backup')) return <Page title={M.t01 /* 書き出し・読み込み */}><Banner tone="alert">{M.t02 /* 管理者だけが使えます */}</Banner></Page>;
 
   async function doExport() {
-    if (pass !== pass2) return setMsg({ tone: 'alert', text: M.t03 /* 合言葉が一致しません */ });
+    if (!samePassphrase(pass, pass2)) return setMsg({ tone: 'alert', text: M.t03 /* 合言葉が一致しません */ });
     setBusy(true);
     setMsg({ tone: 'info', text: M.t04 /* 暗号化しています… */ });
     try {
@@ -70,10 +75,11 @@ export function Backup() {
         <p className="text-sm">
           {M.t11 /* この端末の記録（患者・心のツボ・履歴など）を、合… */}{settings.lastBackupAt && <span className="block">{M.t12 /* 前回： */}{fmtDateTime(settings.lastBackupAt)}</span>}
         </p>
-        <Field label={M.t13 /* 合言葉（8文字以上） */} type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
-        <Field label={M.t14 /* 合言葉（もう一度） */} type="password" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
+        <Field label={M.t13 /* 合言葉（8文字以上） */} hint={M.t22 /* ひらがな・カタカナ・漢字などの日本語でも登録できます */} {...passAttrs} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
+        <Field label={M.t14 /* 合言葉（もう一度） */} {...passAttrs} value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
+        <Toggle label={M.t23 /* 合言葉を表示する（隠すと日本語を入力できない端末があります） */} checked={showPass} onChange={setShowPass} />
         <Banner tone="warn">{M.t15 /* 合言葉を忘れると、ファイルは誰にも開けません。 */}</Banner>
-        <Button variant="primary" disabled={busy || pass.length < 8} onClick={() => void doExport()}>
+        <Button variant="primary" disabled={busy || passphraseLength(pass) < PASSPHRASE_MIN} onClick={() => void doExport()}>
           {M.t16 /* 書き出す */}</Button>
       </Card>
       <Card className="space-y-3">
@@ -99,7 +105,7 @@ export function Backup() {
             }}
           />
         </label>
-        <Field label={M.t21 /* 合言葉 */} type="password" value={filePass} onChange={(e) => setFilePass(e.target.value)} autoComplete="off" />
+        <Field label={M.t21 /* 合言葉 */} {...passAttrs} value={filePass} onChange={(e) => setFilePass(e.target.value)} autoComplete="off" />
         <Button variant="primary" disabled={busy || !file || !filePass} onClick={() => void doImport()}>
           {M.t17 /* 読み込む */}</Button>
       </Card>

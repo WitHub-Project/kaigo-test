@@ -108,4 +108,14 @@ describe('バックアップ', () => {
     tampered[tampered.length - 5]! ^= 1;
     await expect(decryptBackup('長いパスフレーズ', tampered)).rejects.toBeInstanceOf(DecryptError);
   }, 30000);
+
+  it('日本語の合言葉で戻せる。全角・半角の違いは同じ合言葉として扱う（P15-05）', async () => {
+    const data = new Uint8Array([1, 2, 3, 4, 5]);
+    const opts = { payload: 'export-v1', createdAt: '2026-12-08T00:00:00Z', kdf: fastKdf() };
+    const file = await encryptBackup('さくら咲く春のサクラ２０２６', data, opts);
+    expect(Buffer.from((await decryptBackup('さくら咲く春のサクラ２０２６', file)).plaintext).equals(Buffer.from(data))).toBe(true);
+    // 全角の数字と半角の数字、半角カナと全角カナは NFKC で同じになる
+    expect(Buffer.from((await decryptBackup('さくら咲く春のｻｸﾗ2026', file)).plaintext).equals(Buffer.from(data))).toBe(true);
+    await expect(decryptBackup('さくら咲く春のさくら2026', file)).rejects.toBeInstanceOf(DecryptError);
+  }, 30000);
 });
