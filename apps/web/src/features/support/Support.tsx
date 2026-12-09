@@ -19,8 +19,9 @@ import { supportText as M } from '../../messages/screens/support';
 import { fmt } from '../../messages/ja';
 
 /** 畳んだ項目の見出し：「▼ 選び直す」と同じく線で囲む（P16-05） */
-const SUMMARY_BOX =
-  'inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-xl border-2 border-black/15 px-3 py-1 text-sm font-bold dark:border-white/20 [&::-webkit-details-marker]:hidden';
+/** 「場面を直す」「表情・様子」の開け閉めのボタン。横に同じ大きさで並べる（P17-01） */
+const TOGGLE_BOX =
+  'flex min-h-11 w-full items-center justify-center gap-1 rounded-xl border-2 border-black/15 px-3 py-1 text-sm font-bold dark:border-white/20';
 
 type SpeechState ='off' | 'loading' | 'on' | 'paused' | 'missing' | 'denied' | 'error';
 
@@ -150,7 +151,7 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   /** クイック入力の選択肢を開いているか。選んだら畳む（P11-06） */
   const [quickOpen, setQuickOpen] = useState(true);
   const [quickPicked, setQuickPicked] = useState<string | null>(null);
-  /** 「表情・様子」「場面を直す」を開いているか。選んだら畳む（P16-05） */
+  /** 「表情・様子」「場面を直す」を開いているか。場面は選んだら、表情・様子は項目と声の強さを選んだら畳む（P16-05・P17-02） */
   const [nonverbalOpen, setNonverbalOpen] = useState(false);
   const [categoryFixOpen, setCategoryFixOpen] = useState(false);
   const [rating, setRating] = useState(false);
@@ -432,9 +433,68 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   const statusText =
     speech === 'paused' ? M.t40 : speech !== 'on' ? '' : mode === 'caregiver' ? t.support.talking : mode === 'assist' ? t.support.assisting : t.support.listening;
 
+  /** 表情・様子を選び直す。項目を1つ以上と声の強さを選んだら畳む（P17-02） */
+  function pickNonverbal(next: string[], nextVoice: 'calm' | 'strong' | undefined) {
+    setNonverbal(next);
+    setVoice(nextVoice);
+    if (next.length > 0 && nextVoice) setNonverbalOpen(false);
+    if (turn) void s.redo({ nonverbal: next, voice: nextVoice });
+  }
+  const nonverbalToggle = (
+    <button
+      type="button"
+      className={TOGGLE_BOX}
+      aria-expanded={nonverbalOpen}
+      aria-controls="nonverbal-panel"
+      onClick={() => {
+        setNonverbalOpen(!nonverbalOpen);
+        setCategoryFixOpen(false);
+      }}
+    >
+      <span aria-hidden>{nonverbalOpen ? '▲' : '▼'}</span>
+      {M.t19 /* 表情・様子 */}
+      {nonverbal.length > 0 && fmt(M.t20 /* （{0}件） */, nonverbal.length)}
+    </button>
+  );
+  const nonverbalPanel = nonverbalOpen && (
+    <div id="nonverbal-panel">
+      {(['face', 'behavior'] as const).map((g) => (
+        <div key={g} className="mt-2 flex flex-wrap gap-2">
+          {c.nonverbal
+            .filter((n) => n.group === g)
+            .map((n) => (
+              <Chip
+                key={n.id}
+                selected={nonverbal.includes(n.id)}
+                onClick={() => pickNonverbal(nonverbal.includes(n.id) ? nonverbal.filter((x) => x !== n.id) : [...nonverbal, n.id], voice)}
+              >
+                {n.label}
+              </Chip>
+            ))}
+        </div>
+      ))}
+      <div className="mt-3 flex items-center gap-2">
+        <span className="text-sm font-bold">{t.support.voiceStrength}</span>
+        {(['calm', 'strong'] as const).map((v) => (
+          <Chip key={v} selected={voice === v} onClick={() => pickNonverbal(nonverbal, voice === v ? undefined : v)}>
+            {v === 'calm' ? t.support.calm : t.support.strong}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+  const nonverbalPicked = !nonverbalOpen && (nonverbal.length > 0 || voice) && (
+    <p className="mt-2 text-sm text-ink/75 dark:text-white/75">
+      {[
+        ...nonverbal.map((id) => c.nonverbal.find((n) => n.id === id)?.label ?? id),
+        ...(voice ? [t.support.voiceStrength + fmt(M.t34 /* ：{0} */, voice === 'calm' ? t.support.calm : t.support.strong)] : []),
+      ].join('・')}
+    </p>
+  );
+
   return (
     <div className="min-h-dvh pb-48">
-      <header className="no-print sticky top-0 z-10 space-y-2 border-b border-black/10 bg-paper/95 px-3 py-2 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
+      <header className="no-print sticky top-[var(--top-bar-h,0px)] z-10 space-y-2 border-b border-black/10 bg-paper/95 px-3 py-2 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
         <div className="min-w-0">
           <p className="truncate text-lg font-bold">{s.patient.callName}{M.t05 /* さん */}</p>
           {speech === 'paused' && (
@@ -492,61 +552,14 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
           </Banner>
         )}
 
-        {/* 表情・様子は、クイック入力・聞き取った言葉より上に出す（P16-05）。選んだら畳む */}
-        <Card className="!py-3">
-          <details open={nonverbalOpen} onToggle={(e) => setNonverbalOpen(e.currentTarget.open)}>
-            <summary className={SUMMARY_BOX}>
-              <span aria-hidden>{nonverbalOpen ? '▲' : '▼'}</span>
-              {M.t19 /* 表情・様子（ */}
-              {nonverbal.length ? fmt(M.t20 /* {0}件 */, nonverbal.length) : M.t21 /* なし */}）
-            </summary>
-            {(['face', 'behavior'] as const).map((g) => (
-              <div key={g} className="mt-2 flex flex-wrap gap-2">
-                {c.nonverbal
-                  .filter((n) => n.group === g)
-                  .map((n) => (
-                    <Chip
-                      key={n.id}
-                      selected={nonverbal.includes(n.id)}
-                      onClick={() => {
-                        const next = nonverbal.includes(n.id) ? nonverbal.filter((x) => x !== n.id) : [...nonverbal, n.id];
-                        setNonverbal(next);
-                        setNonverbalOpen(false);
-                        if (turn) void s.redo({ nonverbal: next });
-                      }}
-                    >
-                      {n.label}
-                    </Chip>
-                  ))}
-              </div>
-            ))}
-            <div className="mt-3 flex items-center gap-2">
-              <span className="text-sm font-bold">{t.support.voiceStrength}</span>
-              {(['calm', 'strong'] as const).map((v) => (
-                <Chip
-                  key={v}
-                  selected={voice === v}
-                  onClick={() => {
-                    const next = voice === v ? undefined : v;
-                    setVoice(next);
-                    setNonverbalOpen(false);
-                    if (turn) void s.redo({ voice: next });
-                  }}
-                >
-                  {v === 'calm' ? t.support.calm : t.support.strong}
-                </Chip>
-              ))}
-            </div>
-          </details>
-          {!nonverbalOpen && (nonverbal.length > 0 || voice) && (
-            <p className="mt-2 text-sm text-ink/75 dark:text-white/75">
-              {[
-                ...nonverbal.map((id) => c.nonverbal.find((n) => n.id === id)?.label ?? id),
-                ...(voice ? [t.support.voiceStrength + fmt(M.t34 /* ：{0} */, voice === 'calm' ? t.support.calm : t.support.strong)] : []),
-              ].join('・')}
-            </p>
-          )}
-        </Card>
+        {/* 聞き取る前は、表情・様子だけを出す（クイック入力・聞き取った言葉より上。P16-05）。聞き取ったら「場面を直す」の横へ（P17-01） */}
+        {!out && (
+          <Card className="!py-3">
+            <div className="grid grid-cols-2 gap-2">{nonverbalToggle}</div>
+            {nonverbalPanel}
+            {nonverbalPicked}
+          </Card>
+        )}
 
         {quick && !quickOpen && (
           <Card>
@@ -610,12 +623,25 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                 </div>
               </div>
             )}
-            <details className="mt-2" open={categoryFixOpen} onToggle={(e) => setCategoryFixOpen(e.currentTarget.open)}>
-              <summary className={SUMMARY_BOX}>
+            {/* 「場面を直す」の横に「表情・様子」を同じ大きさで並べる（P17-01）。開いた中身は2つの下に広げる */}
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={TOGGLE_BOX}
+                aria-expanded={categoryFixOpen}
+                aria-controls="category-fix-panel"
+                onClick={() => {
+                  setCategoryFixOpen(!categoryFixOpen);
+                  setNonverbalOpen(false);
+                }}
+              >
                 <span aria-hidden>{categoryFixOpen ? '▲' : '▼'}</span>
                 {t.support.categoryFix}
-              </summary>
-              <div className="mt-2 flex flex-wrap gap-2">
+              </button>
+              {nonverbalToggle}
+            </div>
+            {categoryFixOpen && (
+              <div id="category-fix-panel" className="mt-2 flex flex-wrap gap-2">
                 {c.categories
                   .filter((x) => !x.emergency)
                   .map((x) => (
@@ -632,7 +658,9 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                     </Chip>
                   ))}
               </div>
-            </details>
+            )}
+            {nonverbalPanel}
+            {nonverbalPicked}
           </Card>
         )}
 
@@ -658,10 +686,11 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
           </section>
         )}
 
+        {/* 対応のポイントは、前の対応より上に出す（P17-04） */}
+        {out?.advice && turn && <AdvicePanel key={turn.selectionId + out.advice.advice.id} sel={out.advice} content={c} onLog={(p) => void logAdvice(p)} />}
+
         {/* 前の対応（5件まで）を横にスライドして振り返る（P16-03） */}
         <PastTurns past={s.past} content={c} />
-
-        {out?.advice && turn && <AdvicePanel key={turn.selectionId + out.advice.advice.id} sel={out.advice} content={c} onLog={(p) => void logAdvice(p)} />}
 
         {!turn && !quick && speech === 'on' && <p className="py-8 text-center text-xl text-ink/75 dark:text-white/75">{t.support.listening}…</p>}
 

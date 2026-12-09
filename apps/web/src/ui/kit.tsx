@@ -167,7 +167,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 export function PageHeader({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const nav = useNavigate();
   return (
-    <header className="no-print sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-black/10 bg-paper/95 px-3 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
+    <header className="no-print sticky top-[var(--top-bar-h,0px)] z-10 flex min-h-14 items-center gap-2 border-b border-black/10 bg-paper/95 px-3 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95">
       {back && (
         <Button variant="ghost" size="sm" onClick={() => nav(-1)} aria-label={t.common.back}>
           ← {t.common.back}

@@ -49,7 +49,7 @@ test('聞き取り：表情・様子を上に出し、選んだら畳む。場�
   await page.getByRole('button', { name: /聞き取り開始/ }).click();
   const input = page.getByPlaceholder('ご本人の言葉を文字で入力');
   // 表情・様子は、文字入力の欄より上にある
-  const nv = page.getByText(/表情・様子（/);
+  const nv = page.getByRole('button', { name: /^表情・様子/ });
   const nvBox = await nv.boundingBox();
   const inputBox = await input.boundingBox();
   expect(nvBox!.y).toBeLessThan(inputBox!.y);
@@ -61,9 +61,7 @@ test('聞き取り：表情・様子を上に出し、選んだら畳む。場�
     await expect(page.getByText(`「${text}」`).first()).toBeVisible();
     await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
   }
-  // 表情・様子は聞き取った言葉より上
-  const heard = page.getByText('聞き取った言葉', { exact: true });
-  expect((await nv.boundingBox())!.y).toBeLessThan((await heard.boundingBox())!.y);
+  // 聞き取ったあとは、表情・様子は「場面を直す」の横へ移る（P17-01。issue6.spec で確かめる）
 
   // 前の対応：2件。最初は1つ前（2つ目の訴え）を出し、◀ で遡る
   await expect(page.getByRole('heading', { name: '前の対応（2件）' })).toBeVisible();
@@ -88,16 +86,18 @@ test('聞き取り：表情・様子を上に出し、選んだら畳む。場�
   await expect(page.locator('[data-past-turn]', { hasText: 'お腹がすいた' })).toHaveCount(1);
 
   // 場面を直す：線で囲んだ見出しを押して開き、選んだら畳む
-  const fix = page.locator('details', { has: page.getByText('場面を直す') });
-  await fix.getByText('場面を直す').click();
-  await expect(fix).toHaveAttribute('open', '');
-  await fix.getByRole('button').first().click();
-  await expect(fix).not.toHaveAttribute('open', '');
+  const fix = page.getByRole('button', { name: '場面を直す' });
+  await fix.click();
+  await expect(fix).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#category-fix-panel').getByRole('button').first().click();
+  await expect(fix).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
 
-  // 表情・様子：選んだら畳む
+  // 表情・様子：項目と声の強さを選んだら畳む（P17-02）
   await nv.click();
   await page.getByRole('button', { name: '涙ぐんでいる' }).click();
+  await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: '強い', exact: true }).click();
   await expect(page.getByRole('button', { name: '涙ぐんでいる' })).toBeHidden();
   await expect(page.getByText(/表情・様子（1件）/)).toBeVisible();
   await page.getByRole('button', { name: '終了' }).click();

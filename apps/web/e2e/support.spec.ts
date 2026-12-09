@@ -63,9 +63,11 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   await expect(first.getByRole('button', { name: /使った/ })).toBeVisible();
   await expect(current).toHaveText(texts[2]!);
   // 表情・様子を足して判断し直しても、▶ は見えている並びの次へ送る（並びと先頭がずれない）
-  await page.getByText(/表情・様子（/).click();
+  await page.getByRole('button', { name: /^表情・様子/ }).click();
   await page.getByRole('button', { name: '涙ぐんでいる' }).click();
-  // 選んだら畳み、見出しに件数を出す（P16-05）
+  await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: '穏やか', exact: true }).click();
+  // 項目と声の強さを選んだら畳み、見出しに件数を出す（P16-05・P17-02）
   await expect(page.getByRole('button', { name: '涙ぐんでいる' })).toBeHidden();
   await expect(page.getByText(/表情・様子（1件）/)).toBeVisible();
   // 判断し直しが終わるまで待つ（押したときに busy になる）

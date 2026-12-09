@@ -24,7 +24,7 @@ export function EmergencyAlert({ alert, onResolve }: { alert: Alert; onResolve: 
   const guide = riskGuide[alert.risk];
   if (!full) {
     return (
-      <div role="alert" className="sticky top-14 z-20 mx-auto max-w-3xl rounded-b-2xl bg-amber-500 p-3 text-black shadow-lg">
+      <div role="alert" className="sticky top-[calc(var(--top-bar-h,0px)+3.5rem)] z-20 mx-auto max-w-3xl rounded-b-2xl bg-amber-500 p-3 text-black shadow-lg">
         <p className="text-lg font-bold">⚠ {RISK_LABEL[alert.risk]}{M.t01 /* のようです */}</p>
         <ul className="list-disc pl-5 text-sm">
           {guide.map((g) => (

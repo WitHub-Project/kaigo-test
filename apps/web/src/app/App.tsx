@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { Backup } from '../features/Backup';
 import { CaseDetail, Cases } from '../features/Cases';
@@ -133,24 +133,44 @@ function BottomNav() {
   );
 }
 
-/** 上部のタイトル（アプリ名・ロゴ・利用者）を出す画面：ホームと、下のメニューの患者・相談・履歴・設定（P16-01） */
-const TOP_BAR_ROUTES = ['/', '/patients', '/consult', '/history', '/settings'];
-
+/**
+ * 上部のタイトル（アプリ名・ロゴ・利用者）。ロック・初回の登録の画面を除く、すべての画面で上に固定する（P17-03）。
+ * 高さを CSS 変数 --top-bar-h に入れ、各画面の見出し（PageHeader・聞き取りの上部・緊急の知らせ）をその下に止める
+ */
 function TopBar() {
   const loc = useLocation();
   const user = useApp((s) => s.user);
-  if (!TOP_BAR_ROUTES.includes(loc.pathname)) return null;
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const apply = () => root.style.setProperty('--top-bar-h', `${el.offsetHeight}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--top-bar-h');
+    };
+  }, []);
   const home = loc.pathname === '/';
   return (
-    <header className="no-print mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3">
-      {/* ホーム以外では画面の見出し（h1）がほかにあるので、アプリ名は見出しにしない */}
-      <AppTitle heading={home} />
-      <div className="flex flex-col items-end gap-1">
-        {/* ロゴを押すとホームへ（P16-01）。ロック・初回の画面はルーターの外なので、ここだけでリンクにする */}
-        <Link to="/" aria-label={M.t12 /* ホームへ */} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <BrandLogo className="h-6 sm:h-8" />
-        </Link>
-        <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}{M.t06 /* さん */}</span>
+    <header
+      ref={ref}
+      data-top-bar
+      className="no-print sticky top-0 z-30 border-b border-black/10 bg-paper/95 backdrop-blur dark:border-white/10 dark:bg-[#121816]/95"
+    >
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2">
+        {/* ホーム以外では画面の見出し（h1）がほかにあるので、アプリ名は見出しにしない */}
+        <AppTitle heading={home} />
+        <div className="flex flex-col items-end gap-1">
+          {/* ロゴを押すとホームへ（P16-01）。ロック・初回の画面はルーターの外なので、ここだけでリンクにする */}
+          <Link to="/" aria-label={M.t12 /* ホームへ */} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <BrandLogo className="h-6 sm:h-8" />
+          </Link>
+          <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}{M.t06 /* さん */}</span>
+        </div>
       </div>
     </header>
   );

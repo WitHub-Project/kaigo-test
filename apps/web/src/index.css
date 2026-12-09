@@ -23,6 +23,8 @@
 
 html {
   font-size: 18px;
+  /* 上に固定したタイトルと画面の見出しの下へ、ページ内リンクの行き先を出す（P17-03） */
+  scroll-padding-top: calc(var(--top-bar-h, 0px) + 4rem);
   -webkit-text-size-adjust: 100%;
 }
 
