@@ -39,14 +39,14 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   // 候補は1件ずつ。▶・◀ で送り、指でスライドしても替わる（P15-02）
   const first = page.getByRole('article').first();
   const slides = first.locator('[aria-roledescription="スライド"]');
-  const current = first.locator('[data-current="true"] p.text-2xl');
-  const texts = await slides.locator('p.text-2xl').allTextContents();
+  const current = first.locator('[data-current="true"] [data-slide-text]');
+  const texts = await slides.locator('[data-slide-text]').allTextContents();
   await expect(current).toHaveText(texts[0]!);
   await first.getByRole('button', { name: '次の候補' }).click();
   await expect(current).toHaveText(texts[1]!);
   await expect(first.getByText('2 / 6', { exact: true })).toBeVisible();
   // 送っても、スライドの並びは変わらない
-  expect(await slides.locator('p.text-2xl').allTextContents()).toEqual(texts);
+  expect(await slides.locator('[data-slide-text]').allTextContents()).toEqual(texts);
   await first.getByRole('button', { name: '前の候補' }).click();
   await first.getByRole('button', { name: '前の候補' }).click();
   await expect(current).toHaveText(texts[5]!);
@@ -65,18 +65,20 @@ test('文字で入力すると、話の内容に合う声かけと対応のポ�
   // 表情・様子を足して判断し直しても、▶ は見えている並びの次へ送る（並びと先頭がずれない）
   await page.getByText(/表情・様子（/).click();
   await page.getByRole('button', { name: '涙ぐんでいる' }).click();
-  await expect(page.getByRole('button', { name: '涙ぐんでいる' })).toHaveAttribute('aria-pressed', 'true');
+  // 選んだら畳み、見出しに件数を出す（P16-05）
+  await expect(page.getByRole('button', { name: '涙ぐんでいる' })).toBeHidden();
+  await expect(page.getByText(/表情・様子（1件）/)).toBeVisible();
   // 判断し直しが終わるまで待つ（押したときに busy になる）
   await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
   const redo = page.getByRole('article').first();
-  const redoSlides = redo.locator('[aria-roledescription="スライド"] p.text-2xl');
+  const redoSlides = redo.locator('[aria-roledescription="スライド"] [data-slide-text]');
   await expect(redoSlides).toHaveCount(6);
   const texts2 = await redoSlides.allTextContents();
-  const cur2 = (await redo.locator('[data-current="true"] p.text-2xl').textContent()) ?? '';
+  const cur2 = (await redo.locator('[data-current="true"] [data-slide-text]').textContent()) ?? '';
   const i2 = texts2.indexOf(cur2);
   expect(i2).toBeGreaterThanOrEqual(0);
   await redo.getByRole('button', { name: '次の候補' }).click();
-  await expect(redo.locator('[data-current="true"] p.text-2xl')).toHaveText(texts2[(i2 + 1) % 6]!);
+  await expect(redo.locator('[data-current="true"] [data-slide-text]')).toHaveText(texts2[(i2 + 1) % 6]!);
   await expect(redo.getByText(`${((i2 + 1) % 6) + 1} / 6`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '終了' }).click();
   await page.getByRole('button', { name: '評価せずに終える' }).click();

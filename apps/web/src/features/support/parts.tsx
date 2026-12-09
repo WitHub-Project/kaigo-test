@@ -92,7 +92,7 @@ export function SelectionCard({
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
 
   return (
-    <article className={`rounded-2xl p-4 ring-2 ${st.ring} ${st.bg} ${used ? 'outline-4 outline-brand outline-offset-2' : ''}`} aria-label={fmt(M.t02 /* {0}の声かけ */, RESPONSE_TYPE_LABEL[sel.type])}>
+    <article className={`rounded-2xl px-4 py-3 ring-2 ${st.ring} ${st.bg} ${used ? 'outline-4 outline-brand outline-offset-2' : ''}`} aria-label={fmt(M.t02 /* {0}の声かけ */, RESPONSE_TYPE_LABEL[sel.type])}>
       <div className="flex items-center gap-2 text-sm font-bold">
         <span className={`rounded-full bg-white px-2 py-0.5 dark:bg-black/30 ${st.fg}`}>
           <span aria-hidden>{st.icon} </span>
@@ -111,7 +111,7 @@ export function SelectionCard({
         role="group"
         aria-label={fmt(M.t22 /* {0}の候補（左右にスライド） */, RESPONSE_TYPE_LABEL[sel.type])}
         tabIndex={0}
-        className="-mx-1 mt-2 flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-1 mt-1 flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map((c, i) => {
           const tpl = content.templates.find((x) => x.id === c.templateId);
@@ -126,32 +126,15 @@ export function SelectionCard({
               data-current={current}
               className="w-full shrink-0 snap-center snap-always px-1"
             >
-              <p className="text-2xl font-bold leading-snug">{c.text}</p>
+              <p data-slide-text className="text-xl font-bold leading-snug">{c.text}</p>
               {tpl?.deliveryNote && <p className="mt-1 text-sm text-ink/70 dark:text-white/70">{M.t03 /* 伝え方： */}{tpl.deliveryNote}</p>}
               {c.usedPatientWords && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">（{t.support.patientWords}{M.t04 /* を差し込んでいます） */}</p>}
             </div>
           );
         })}
       </div>
-      {total > 1 && (
-        <div className="mt-2 flex items-center justify-center gap-3">
-          <Button variant="ghost" className="!px-5 text-xl" onClick={() => onRotate(-1)} disabled={disabled} aria-label={M.t20 /* 前の候補 */}>
-            ◀
-          </Button>
-          <span className="flex items-center gap-1.5" aria-hidden>
-            {slides.map((c, i) => (
-              <span key={c.templateId} className={`h-2.5 w-2.5 rounded-full ${i === pos ? 'bg-ink dark:bg-white' : 'bg-black/20 dark:bg-white/30'}`} />
-            ))}
-          </span>
-          <span className="min-w-12 text-center text-sm font-bold text-ink/75 dark:text-white/75" aria-live="polite">
-            {fmt(M.t18 /* {0} / {1} */, pos + 1, total)}
-          </span>
-          <Button variant="ghost" className="!px-5 text-xl" onClick={() => onRotate(1)} disabled={disabled} aria-label={t.support.next /* 次の候補 */}>
-            ▶
-          </Button>
-        </div>
-      )}
-      <div className="mt-3 flex gap-2">
+      {/* 枠の高さを抑えるため、「この声かけを使う」と ◀ ▶ を1行に並べる（P16-05）。押す場所の大きさは変えない */}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <Button
           variant={used ? 'primary' : 'secondary'}
           onClick={() => {
@@ -165,8 +148,25 @@ export function SelectionCard({
         >
           {used ? `✓ ${t.support.used}` : t.support.useThis}
         </Button>
+        {total > 1 && (
+          <div className="flex items-center gap-1" title={fmt(M.t21 /* 左右にスライドすると、ほかの候補（{0}件）を見られます */, total - 1)}>
+            <Button variant="ghost" className="!px-4 text-xl" onClick={() => onRotate(-1)} disabled={disabled} aria-label={M.t20 /* 前の候補 */}>
+              ◀
+            </Button>
+            <span className="flex items-center gap-1" aria-hidden>
+              {slides.map((c, i) => (
+                <span key={c.templateId} className={`h-2 w-2 rounded-full ${i === pos ? 'bg-ink dark:bg-white' : 'bg-black/20 dark:bg-white/30'}`} />
+              ))}
+            </span>
+            <span className="min-w-10 text-center text-sm font-bold text-ink/75 dark:text-white/75" aria-live="polite">
+              {fmt(M.t18 /* {0} / {1} */, pos + 1, total)}
+            </span>
+            <Button variant="ghost" className="!px-4 text-xl" onClick={() => onRotate(1)} disabled={disabled} aria-label={t.support.next /* 次の候補 */}>
+              ▶
+            </Button>
+          </div>
+        )}
       </div>
-      {total > 1 && <p className="mt-1 text-xs text-ink/75 dark:text-white/75">{fmt(M.t21 /* 左右にスライドすると、ほかの候補（{0}件）を見られます */, total - 1)}</p>}
     </article>
   );
 }

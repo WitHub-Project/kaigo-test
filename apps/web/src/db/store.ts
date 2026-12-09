@@ -81,6 +81,18 @@ export class DataStore {
     this.audit = new AuditLog(new SealedStore<AuditRec>('audit', db.audit, k), opts.now);
   }
 
+  /**
+   * この端末の記録をすべて消す（P16-02：管理者がPINを忘れたときの再登録）。
+   * PIN がないと暗号を解けないので、端末の鍵・利用者・記録を消して初回の状態に戻す。
+   * AIモデル（Cache Storage）は記録ではないので残す
+   */
+  async eraseAll(): Promise<void> {
+    this.vault.lock();
+    await this.db.transaction('rw', this.db.tables, async () => {
+      for (const t of this.db.tables) await t.clear();
+    });
+  }
+
   async settings(): Promise<Settings> {
     return { ...DEFAULT_SETTINGS, ...((await this.settingsStore.get('device')) ?? {}) };
   }

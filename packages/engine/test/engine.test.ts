@@ -390,6 +390,45 @@ describe('会話の段階で並べ順を変える（Issue #3・P14-03）', () =>
     expect(d.order[0]).toBe('empathy');
     expect(d.rule?.code).toBe('angerEmpathyFirst');
   });
+  // Issue #5：「落ち着いて話している」を、穏やかな感情に限らず判断する
+  it('2回目で強さが「弱」なら、感情によらず傾聴型が先頭', () => {
+    expect(decideOrder({ emotion: { id: 'E01', intensity: 1 }, risk: 'none', repeatCount: 2, memo }, ['empathy']).order[0]).toBe('listening');
+  });
+  it('2回目で「落ち着いた声」を選んだら、強さが「中」でも傾聴型が先頭', () => {
+    expect(decideOrder({ emotion: { id: 'E01', intensity: 2 }, risk: 'none', repeatCount: 2, memo, voice: 'calm' }, ['empathy']).order[0]).toBe('listening');
+  });
+  it('2回目でも、強い声・強さ「中」以上・前の声かけで悪化したときは傾聴型にしない', () => {
+    const lead: ('empathy' | 'listening' | 'redirect')[] = ['empathy'];
+    expect(decideOrder({ emotion: { id: 'E01', intensity: 1 }, risk: 'none', repeatCount: 2, memo, voice: 'strong' }, lead).order[0]).toBe('empathy');
+    expect(decideOrder({ emotion: { id: 'E01', intensity: 2 }, risk: 'none', repeatCount: 2, memo }, lead).order[0]).toBe('empathy');
+    expect(decideOrder({ emotion: { id: 'E01', intensity: 1 }, risk: 'none', repeatCount: 2, memo: { ...memo, lastReaction: 'worse' } }, lead).order[0]).toBe('empathy');
+  });
+});
+
+describe('会話の段階で並べ順を変える：analyze を通して（Issue #5）', () => {
+  const firstType = (o: { selections: { type: string }[] }) => o.selections[0]!.type;
+  it('同じ訴えの1回目は共感型、2回目（落ち着いて）は傾聴型、3回目は転換型が先頭', async () => {
+    const e = await engine(16);
+    let memo = emptyMemo();
+    const types: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = e.analyze({ text: '家に帰りたいんです', method: 'direct', asrConfidence: 0.9 }, patient(), memo);
+      memo = r.memo;
+      types.push(firstType(r.output));
+    }
+    expect(types).toEqual(['empathy', 'listening', 'redirect']);
+  });
+  it('怒りが強いときは、2回目・3回目でも問いかけのない共感型が先頭', async () => {
+    const e = await engine(16);
+    let memo = emptyMemo();
+    for (let i = 0; i < 3; i++) {
+      const r = e.analyze({ text: 'やめろ！触るな！', method: 'direct', asrConfidence: 0.9, voice: 'strong', nonverbal: ['face-angry'] }, patient(), memo);
+      memo = r.memo;
+      expect(r.output.emotion.id).toBe('E03');
+      expect(firstType(r.output)).toBe('empathy');
+      expect(r.output.selections[0]!.hasQuestion).toBe(false);
+    }
+  });
 });
 
 describe('ほかの候補から選ぶ（P14-02）', () => {

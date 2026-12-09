@@ -13,11 +13,16 @@ import { t } from '../../messages/ja';
 import { Banner, Button, Card, Chip, Modal } from '../../ui/kit';
 import { EmergencyAlert } from './Emergency';
 import { AdvicePanel, categoryName, SelectionCard } from './parts';
+import { PastTurns } from './PastTurns';
 import { useSession } from './session';
 import { supportText as M } from '../../messages/screens/support';
 import { fmt } from '../../messages/ja';
 
-type SpeechState = 'off' | 'loading' | 'on' | 'paused' | 'missing' | 'denied' | 'error';
+/** 畳んだ項目の見出し：「▼ 選び直す」と同じく線で囲む（P16-05） */
+const SUMMARY_BOX =
+  'inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-xl border-2 border-black/15 px-3 py-1 text-sm font-bold dark:border-white/20 [&::-webkit-details-marker]:hidden';
+
+type SpeechState ='off' | 'loading' | 'on' | 'paused' | 'missing' | 'denied' | 'error';
 
 /** 押している間だけ、またはタップで切り替える（設定 F-12） */
 function HoldButton({
@@ -145,6 +150,9 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
   /** クイック入力の選択肢を開いているか。選んだら畳む（P11-06） */
   const [quickOpen, setQuickOpen] = useState(true);
   const [quickPicked, setQuickPicked] = useState<string | null>(null);
+  /** 「表情・様子」「場面を直す」を開いているか。選んだら畳む（P16-05） */
+  const [nonverbalOpen, setNonverbalOpen] = useState(false);
+  const [categoryFixOpen, setCategoryFixOpen] = useState(false);
   const [rating, setRating] = useState(false);
   const [micHelpDismissed, setMicHelpDismissed] = useState(false);
   const listener = useRef<Listener | null>(null);
@@ -484,6 +492,62 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
           </Banner>
         )}
 
+        {/* 表情・様子は、クイック入力・聞き取った言葉より上に出す（P16-05）。選んだら畳む */}
+        <Card className="!py-3">
+          <details open={nonverbalOpen} onToggle={(e) => setNonverbalOpen(e.currentTarget.open)}>
+            <summary className={SUMMARY_BOX}>
+              <span aria-hidden>{nonverbalOpen ? '▲' : '▼'}</span>
+              {M.t19 /* 表情・様子（ */}
+              {nonverbal.length ? fmt(M.t20 /* {0}件 */, nonverbal.length) : M.t21 /* なし */}）
+            </summary>
+            {(['face', 'behavior'] as const).map((g) => (
+              <div key={g} className="mt-2 flex flex-wrap gap-2">
+                {c.nonverbal
+                  .filter((n) => n.group === g)
+                  .map((n) => (
+                    <Chip
+                      key={n.id}
+                      selected={nonverbal.includes(n.id)}
+                      onClick={() => {
+                        const next = nonverbal.includes(n.id) ? nonverbal.filter((x) => x !== n.id) : [...nonverbal, n.id];
+                        setNonverbal(next);
+                        setNonverbalOpen(false);
+                        if (turn) void s.redo({ nonverbal: next });
+                      }}
+                    >
+                      {n.label}
+                    </Chip>
+                  ))}
+              </div>
+            ))}
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-sm font-bold">{t.support.voiceStrength}</span>
+              {(['calm', 'strong'] as const).map((v) => (
+                <Chip
+                  key={v}
+                  selected={voice === v}
+                  onClick={() => {
+                    const next = voice === v ? undefined : v;
+                    setVoice(next);
+                    setNonverbalOpen(false);
+                    if (turn) void s.redo({ voice: next });
+                  }}
+                >
+                  {v === 'calm' ? t.support.calm : t.support.strong}
+                </Chip>
+              ))}
+            </div>
+          </details>
+          {!nonverbalOpen && (nonverbal.length > 0 || voice) && (
+            <p className="mt-2 text-sm text-ink/75 dark:text-white/75">
+              {[
+                ...nonverbal.map((id) => c.nonverbal.find((n) => n.id === id)?.label ?? id),
+                ...(voice ? [t.support.voiceStrength + fmt(M.t34 /* ：{0} */, voice === 'calm' ? t.support.calm : t.support.strong)] : []),
+              ].join('・')}
+            </p>
+          )}
+        </Card>
+
         {quick && !quickOpen && (
           <Card>
             <button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 text-left" aria-expanded={false} onClick={() => setQuickOpen(true)}>
@@ -546,13 +610,24 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
                 </div>
               </div>
             )}
-            <details className="mt-2">
-              <summary className="cursor-pointer text-sm">{t.support.categoryFix}</summary>
+            <details className="mt-2" open={categoryFixOpen} onToggle={(e) => setCategoryFixOpen(e.currentTarget.open)}>
+              <summary className={SUMMARY_BOX}>
+                <span aria-hidden>{categoryFixOpen ? '▲' : '▼'}</span>
+                {t.support.categoryFix}
+              </summary>
               <div className="mt-2 flex flex-wrap gap-2">
                 {c.categories
                   .filter((x) => !x.emergency)
                   .map((x) => (
-                    <Chip key={x.id} selected={out.category?.id === x.id} onClick={() => void s.redo({ categoryOverride: x.id })}>
+                    <Chip
+                      key={x.id}
+                      selected={out.category?.id === x.id}
+                      onClick={() => {
+                        // 選んだら畳む（P16-05）
+                        setCategoryFixOpen(false);
+                        void s.redo({ categoryOverride: x.id });
+                      }}
+                    >
                       {x.displayName}
                     </Chip>
                   ))}
@@ -583,51 +658,16 @@ export function Support({ quick: quickInitial = false }: { quick?: boolean }) {
           </section>
         )}
 
+        {/* 前の対応（5件まで）を横にスライドして振り返る（P16-03） */}
+        <PastTurns past={s.past} content={c} />
+
         {out?.advice && turn && <AdvicePanel key={turn.selectionId + out.advice.advice.id} sel={out.advice} content={c} onLog={(p) => void logAdvice(p)} />}
 
         {!turn && !quick && speech === 'on' && <p className="py-8 text-center text-xl text-ink/75 dark:text-white/75">{t.support.listening}…</p>}
 
         <Card>
-          <details>
-            <summary className="cursor-pointer font-bold">{M.t19 /* 表情・様子（ */}{nonverbal.length ? fmt(M.t20 /* {0}件 */, nonverbal.length) : M.t21 /* なし */}）</summary>
-            {(['face', 'behavior'] as const).map((g) => (
-              <div key={g} className="mt-2 flex flex-wrap gap-2">
-                {c.nonverbal
-                  .filter((n) => n.group === g)
-                  .map((n) => (
-                    <Chip
-                      key={n.id}
-                      selected={nonverbal.includes(n.id)}
-                      onClick={() => {
-                        const next = nonverbal.includes(n.id) ? nonverbal.filter((x) => x !== n.id) : [...nonverbal, n.id];
-                        setNonverbal(next);
-                        if (turn) void s.redo({ nonverbal: next });
-                      }}
-                    >
-                      {n.label}
-                    </Chip>
-                  ))}
-              </div>
-            ))}
-            <div className="mt-3 flex items-center gap-2">
-              <span className="text-sm font-bold">{t.support.voiceStrength}</span>
-              {(['calm', 'strong'] as const).map((v) => (
-                <Chip
-                  key={v}
-                  selected={voice === v}
-                  onClick={() => {
-                    const next = voice === v ? undefined : v;
-                    setVoice(next);
-                    if (turn) void s.redo({ voice: next });
-                  }}
-                >
-                  {v === 'calm' ? t.support.calm : t.support.strong}
-                </Chip>
-              ))}
-            </div>
-          </details>
           <form
-            className="mt-3 flex gap-2"
+            className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (!text.trim()) return;

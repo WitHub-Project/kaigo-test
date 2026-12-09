@@ -191,7 +191,7 @@ export class Engine {
     } else {
       const ranked = rankCandidates(this.index, sel, cfg);
       const leadTypes = (this.index.content.emotions.find((e) => e.id === emotion.id)?.leadTypes ?? []) as ResponseType[];
-      const order = decideOrder({ emotion, risk: safety.risk, repeatCount, memo: memoNow }, leadTypes);
+      const order = decideOrder({ emotion, risk: safety.risk, repeatCount, memo: memoNow, voice: input.voice }, leadTypes);
       const catIds = new Set((this.index.templatesByCategory.get(sel.categoryId) ?? []).map((t) => t.id));
       for (const t of ctx?.ownTemplates ?? []) if (t.categoryIds.includes(sel.categoryId)) catIds.add(t.id);
       selections = selectCandidates(ranked, order, cfg, ctx, tod, emotion.id, {

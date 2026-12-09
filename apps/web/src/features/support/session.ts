@@ -28,8 +28,13 @@ export function newSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]!;
 }
 
+/** 振り返られる前の対応の数（P16-03） */
+export const PAST_TURNS = 5;
+
 export interface Turn {
   utteranceId: string;
+  /** 履歴に出す表示（クイック入力のボタン名など） */
+  display?: string;
   selectionId: string;
   input: AnalyzeInput;
   memoBefore: ConversationMemo;
@@ -54,6 +59,8 @@ interface SessionState {
   ctx: PatientContext | null;
   memo: ConversationMemo;
   turn: Turn | null;
+  /** 前の対応（新しい順に最大5件。P16-03）。見るだけで、使う・送るなどの操作は今の対応だけ */
+  past: Turn[];
   busy: boolean;
   alert: Alert | null;
   /** 聞き取りの信頼度が低かった回数（マイクの品質の警告：P5-05） */
@@ -81,6 +88,7 @@ const initial = {
   ctx: null,
   memo: emptyMemo(),
   turn: null,
+  past: [] as Turn[],
   busy: false,
   alert: null,
   lowAsrStreak: 0,
@@ -119,7 +127,7 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   async submit(raw, display) {
-    const { session, ctx, memo } = get();
+    const { session, ctx, memo, turn: prev } = get();
     if (!session) return;
     const input: AnalyzeInput = { ...raw, seed: raw.seed ?? newSeed() };
     set({ busy: true });
@@ -177,9 +185,11 @@ export const useSession = create<SessionState>((set, get) => ({
         memo: r.memo,
         lowAsrStreak: out.fallback === 'asr' ? get().lowAsrStreak + 1 : 0,
         alert: out.risk !== 'none' ? { id: newId(), risk: out.risk, matches: out.riskMatches, at } : get().alert,
+        past: prev ? [prev, ...get().past].slice(0, PAST_TURNS) : get().past,
         turn: {
           utteranceId,
           selectionId,
+          display,
           input,
           memoBefore: memo,
           output: out,

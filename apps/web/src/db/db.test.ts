@@ -136,3 +136,21 @@ describe('監査ログ', () => {
     expect((await s.audit.verify()).ok).toBe(false);
   });
 });
+
+describe('すべて消して登録し直す（P16-02）', () => {
+  it('記録・利用者・端末の鍵を消し、初回の登録からやり直せる', async () => {
+    const s = await fresh();
+    await s.savePatient({ ...patient('p1'), hometown: '信州' });
+    await s.saveSettings({ autoLockMinutes: 7 });
+    expect(await s.vault.isSetUp()).toBe(true);
+    await s.eraseAll();
+    expect(s.vault.unlocked).toBe(false);
+    expect(await s.vault.isSetUp()).toBe(false);
+    for (const t of s.db.tables) expect(await t.count()).toBe(0);
+    const admin = await s.vault.setup('新しい管理者', '135791');
+    expect(admin.displayName).toBe('新しい管理者');
+    expect(await s.patients.get('p1')).toBeUndefined();
+    expect((await s.settings()).autoLockMinutes).not.toBe(7);
+    expect(await s.vault.listUsers()).toHaveLength(1);
+  });
+});

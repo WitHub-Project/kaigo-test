@@ -8,6 +8,7 @@ import type { DownloadProgress, ModelGroup } from '../ai/types';
 import { detectPrivateMode, requestPersistence } from '../db/storage';
 import type { Settings, UserRec } from '../db/types';
 import { DEFAULT_SETTINGS } from '../db/store';
+import { validatePin } from '../db/vault';
 import { store } from './services';
 import { migrateQuickButtons } from '../lib/quick-buttons';
 
@@ -24,6 +25,8 @@ interface AppState {
   /** 聞き取り中は自動ロックを止める */
   busy: boolean;
   privateIgnored: boolean;
+  /** ロック画面から「登録し直す」を選んだ（P16-02）。登録を済ませたときに記録を消す */
+  reregister: boolean;
   models: Record<ModelGroup, { state: ModelState; progress?: DownloadProgress; error?: string; size?: number }>;
   boot(): Promise<void>;
   afterUnlock(user: UserRec): Promise<void>;
@@ -32,6 +35,11 @@ interface AppState {
   setBusy(b: boolean): void;
   updateSettings(patch: Partial<Settings>): Promise<void>;
   ignorePrivate(): void;
+  /** ロック画面から登録し直す画面へ（まだ何も消さない） */
+  startReregister(): void;
+  cancelReregister(): void;
+  /** この端末の記録を消して、新しい管理者を登録する */
+  reregisterAdmin(name: string, pin: string): Promise<UserRec>;
   refreshModels(): Promise<void>;
   downloadModels(group: ModelGroup): Promise<void>;
   loadModels(group: ModelGroup): Promise<boolean>;
@@ -48,6 +56,7 @@ export const useApp = create<AppState>((set, get) => ({
   patientId: null,
   busy: false,
   privateIgnored: false,
+  reregister: false,
   models: { embed: { state: 'unknown' }, speech: { state: 'unknown' } },
 
   async boot() {
@@ -67,6 +76,25 @@ export const useApp = create<AppState>((set, get) => ({
   ignorePrivate() {
     set({ privateIgnored: true });
     void store.vault.isSetUp().then((s) => set({ phase: s ? 'locked' : 'setup' }));
+  },
+
+  startReregister() {
+    set({ phase: 'setup', reregister: true });
+  },
+
+  cancelReregister() {
+    set({ phase: 'locked', reregister: false });
+  },
+
+  async reregisterAdmin(name, pin) {
+    // 消してから PIN が使えないと分かることがないよう、先に確かめる
+    validatePin(pin);
+    await store.eraseAll();
+    sessionStorage.removeItem(LAST_PATIENT);
+    set({ patientId: null, settings: DEFAULT_SETTINGS });
+    const user = await store.vault.setup(name, pin);
+    set({ reregister: false });
+    return user;
   },
 
   async afterUnlock(user) {

@@ -159,7 +159,7 @@ export interface OrderDecision {
 
 /** 並べ順（4.3・12.1） */
 export function decideOrder(
-  s: Pick<SelectInput, 'emotion' | 'risk' | 'repeatCount' | 'memo'>,
+  s: Pick<SelectInput, 'emotion' | 'risk' | 'repeatCount' | 'memo'> & { voice?: 'calm' | 'strong' },
   leadTypes: ResponseType[],
 ): OrderDecision {
   const rest = (first: ResponseType): ResponseType[] => {
@@ -172,7 +172,13 @@ export function decideOrder(
   if (s.repeatCount >= 3) return { order: rest('redirect'), rule: { code: 'repeatRedirect', params: { count: s.repeatCount } } };
   // 会話の段階（Issue #3）：最初の訴えは共感型、落ち着いて話しているときは傾聴型、3回目以降は転換型（上）を先頭にする
   if (s.repeatCount <= 1) return { order: rest('empathy'), rule: { code: 'firstAppeal' } };
-  const calm = s.emotion.id === 'E11' || s.emotion.id === 'E12' || (s.memo.lastReaction === 'calm' && s.emotion.intensity <= 1);
+  // 落ち着いて話している（Issue #5）：穏やか・快の感情、介護者が「落ち着いた声」を選んだ、
+  // または強い声ではなく強さが「弱」で、前の声かけのあと悪くなっていない
+  const calm =
+    s.emotion.id === 'E11' ||
+    s.emotion.id === 'E12' ||
+    (s.voice === 'calm' && s.emotion.intensity <= 2) ||
+    (s.voice !== 'strong' && s.emotion.intensity <= 1 && s.memo.lastReaction !== 'worse');
   if (calm) return { order: rest('listening'), rule: { code: 'listenWhenCalm' } };
   return { order: rest(leadTypes[0] ?? 'empathy'), rule: null };
 }

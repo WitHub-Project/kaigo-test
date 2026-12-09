@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { Backup } from '../features/Backup';
 import { CaseDetail, Cases } from '../features/Cases';
 import { Consult } from '../features/consult/Consult';
@@ -133,15 +133,23 @@ function BottomNav() {
   );
 }
 
+/** 上部のタイトル（アプリ名・ロゴ・利用者）を出す画面：ホームと、下のメニューの患者・相談・履歴・設定（P16-01） */
+const TOP_BAR_ROUTES = ['/', '/patients', '/consult', '/history', '/settings'];
+
 function TopBar() {
   const loc = useLocation();
   const user = useApp((s) => s.user);
-  if (loc.pathname !== '/') return null;
+  if (!TOP_BAR_ROUTES.includes(loc.pathname)) return null;
+  const home = loc.pathname === '/';
   return (
     <header className="no-print mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3">
-      <AppTitle />
+      {/* ホーム以外では画面の見出し（h1）がほかにあるので、アプリ名は見出しにしない */}
+      <AppTitle heading={home} />
       <div className="flex flex-col items-end gap-1">
-        <BrandLogo className="h-6 sm:h-8" />
+        {/* ロゴを押すとホームへ（P16-01）。ロック・初回の画面はルーターの外なので、ここだけでリンクにする */}
+        <Link to="/" aria-label={M.t12 /* ホームへ */} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <BrandLogo className="h-6 sm:h-8" />
+        </Link>
         <span className="text-sm text-ink/70 dark:text-white/70">{user?.displayName}{M.t06 /* さん */}</span>
       </div>
     </header>
