@@ -21,6 +21,12 @@ for (const dark of [false, true]) {
     await page.getByRole('button', { name: '選ぶ' }).click();
     await expect(page.getByRole('article')).toHaveCount(3);
     await check(page, '聞き取り');
+    // 前の対応（P16-03）が出ている状態も検査する
+    await page.getByPlaceholder('ご本人の言葉を文字で入力').fill('家に帰りたい');
+    await page.getByRole('button', { name: '選ぶ' }).click();
+    await expect(page.getByRole('heading', { name: '前の対応（1件）' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
+    await check(page, '聞き取り（前の対応）');
     await page.getByRole('button', { name: '終了' }).click();
     await page.getByRole('button', { name: '評価せずに終える' }).click();
     // 記録を保存し終えるとホームへ戻る。戻る前に次の画面へ移ると、あとからホームへ戻されてしまう

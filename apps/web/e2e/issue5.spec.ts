@@ -75,6 +75,17 @@ test('聞き取り：表情・様子を上に出し、選んだら畳む。場�
   await expect(past).toContainText('家に帰りたい');
   await page.getByRole('button', { name: '新しい対応へ' }).click();
   await expect(past).toContainText('お腹がすいた');
+  // 5件まで。超えたら古いものから外れる
+  for (const text of ['眠れない', 'トイレに行きたい', 'ご飯はまだ', '早く帰らせて']) {
+    await input.fill(text);
+    await page.getByRole('button', { name: '選ぶ' }).click();
+    await expect(page.getByText(`「${text}」`).first()).toBeVisible();
+    await expect(page.getByRole('region', { name: '声かけの候補' })).toHaveAttribute('aria-busy', 'false');
+  }
+  await expect(page.getByRole('heading', { name: '前の対応（5件）' })).toBeVisible();
+  await expect(page.locator('[data-past-turn]')).toHaveCount(5);
+  await expect(page.locator('[data-past-turn]', { hasText: '家に帰りたい' })).toHaveCount(0);
+  await expect(page.locator('[data-past-turn]', { hasText: 'お腹がすいた' })).toHaveCount(1);
 
   // 場面を直す：線で囲んだ見出しを押して開き、選んだら畳む
   const fix = page.locator('details', { has: page.getByText('場面を直す') });

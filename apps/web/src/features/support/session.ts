@@ -22,14 +22,12 @@ import { newId, store } from '../../app/services';
 import { buildPatientContext } from '../../app/patient-context';
 import type { Patient, SelectionRec, SessionRec, UserRec } from '../../db/types';
 import { usedVersion } from '../../lib/used-version';
+import { PAST_TURNS, pushPast } from '../../lib/past-turns';
 
 /** 訴えごとの種。判断型AIは乱数を使わないので、アプリの側で決めて渡す */
 export function newSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]!;
 }
-
-/** 振り返られる前の対応の数（P16-03） */
-export const PAST_TURNS = 5;
 
 export interface Turn {
   utteranceId: string;
@@ -127,7 +125,7 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   async submit(raw, display) {
-    const { session, ctx, memo, turn: prev } = get();
+    const { session, ctx, memo } = get();
     if (!session) return;
     const input: AnalyzeInput = { ...raw, seed: raw.seed ?? newSeed() };
     set({ busy: true });
@@ -185,7 +183,8 @@ export const useSession = create<SessionState>((set, get) => ({
         memo: r.memo,
         lowAsrStreak: out.fallback === 'asr' ? get().lowAsrStreak + 1 : 0,
         alert: out.risk !== 'none' ? { id: newId(), risk: out.risk, matches: out.riskMatches, at } : get().alert,
-        past: prev ? [prev, ...get().past].slice(0, PAST_TURNS) : get().past,
+        // 前の対応は、置き換える直前の今の対応（判断の間に「使う」を押していても、その印を残す）
+        past: pushPast(get().past, get().turn, PAST_TURNS),
         turn: {
           utteranceId,
           selectionId,

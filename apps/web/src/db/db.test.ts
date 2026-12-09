@@ -142,6 +142,7 @@ describe('すべて消して登録し直す（P16-02）', () => {
     const s = await fresh();
     await s.savePatient({ ...patient('p1'), hometown: '信州' });
     await s.saveSettings({ autoLockMinutes: 7 });
+    await s.audit.append(s.vault.user!.id, 'unlock');
     expect(await s.vault.isSetUp()).toBe(true);
     await s.eraseAll();
     expect(s.vault.unlocked).toBe(false);
@@ -152,5 +153,9 @@ describe('すべて消して登録し直す（P16-02）', () => {
     expect(await s.patients.get('p1')).toBeUndefined();
     expect((await s.settings()).autoLockMinutes).not.toBe(7);
     expect(await s.vault.listUsers()).toHaveLength(1);
+    // 監査ログは新しく始まり、鎖が切れていない
+    await s.audit.append(admin.id, 'user-add', admin.id, 'admin (re-register)');
+    expect(await s.audit.list()).toHaveLength(1);
+    expect((await s.audit.verify()).ok).toBe(true);
   });
 });

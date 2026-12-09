@@ -79,6 +79,8 @@ export function PastTurns({ past, content }: { past: Turn[]; content: ContentBun
             <div
               key={turn.selectionId}
               data-past-turn
+              role="group"
+              aria-roledescription={M.t19 /* スライド */}
               data-current={i === pos}
               aria-label={fmt(M.t25, total - i)}
               aria-hidden={i !== pos}
@@ -95,7 +97,7 @@ export function PastTurns({ past, content }: { past: Turn[]; content: ContentBun
                   const used = [sel, ...sel.next].find((c) => c.templateId === turn.used);
                   return (
                     <li key={sel.rank} className={`rounded-xl px-3 py-1.5 ring-1 ${st.ring} ${st.bg}`}>
-                      <span className={`mr-2 text-xs font-bold ${st.fg}`}>
+                      <span className={`mr-2 rounded-full bg-white px-2 py-0.5 text-xs font-bold dark:bg-black/30 ${st.fg}`}>
                         <span aria-hidden>{st.icon} </span>
                         {RESPONSE_TYPE_LABEL[sel.type]}
                       </span>
