@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { setupWithPatient } from './fixtures';
 
@@ -48,6 +49,15 @@ test('同意の確認は、解析の設定があるときだけ出て、選ぶ�
   }
   await expect(banner).toBeVisible();
   expect(external, '同意する前の外への通信').toEqual([]);
+  const axe = await new AxeBuilder({ page }).include('[role="region"]').withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe.violations).toEqual([]);
+  // 聞き取りの画面では出さない
+  await page.getByRole('button', { name: /聞き取り開始/ }).click();
+  await expect(banner).toHaveCount(0);
+  await page.evaluate(() => {
+    location.hash = '#/';
+  });
+  await expect(banner).toBeVisible();
   await banner.getByRole('button', { name: '同意しない' }).click();
   await expect(banner).toHaveCount(0);
   await page.getByRole('navigation', { name: 'メニュー' }).getByRole('link', { name: '設定' }).click();

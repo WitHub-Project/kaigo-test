@@ -16,7 +16,9 @@ export function usePageViewTracking(): void {
 /** まだ選んでいないときだけ出す同意の確認。設定がないときは出さない */
 export function AnalyticsConsentBanner() {
   const { consent, setConsent } = useAnalyticsConsent();
-  if (!analyticsConfig || consent !== null) return null;
+  const loc = useLocation();
+  // 聞き取りの画面では、下の操作をふさがないよう出さない（下のメニューと同じ）
+  if (!analyticsConfig || consent !== null || loc.pathname === '/support' || loc.pathname === '/quick') return null;
   return (
     <div className="no-print fixed inset-x-0 bottom-20 z-40 px-3" role="region" aria-label={M.bannerTitle}>
       <Banner tone="info" className="mx-auto max-w-3xl space-y-2 shadow-lg">

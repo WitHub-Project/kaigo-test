@@ -52,7 +52,7 @@ Issue #8 で、次の2点の依頼があった。
 - Service Worker がまず送り、通信できなければ IndexedDB（`workbox-background-sync`）のキューに入れる。キューに入れるのは解析の値だけで、利用者データではない（暗号化のミドルウェアの対象外。CLAUDE.md の「利用者データ」に当たらない）
 - 通信が戻ったら Background Sync で送る。Background Sync のないブラウザ（Safari・Firefox）では、Service Worker が起動したときと、次の計測が送れたときに送る
 - 送れたものはキューから消し、送れなければ残す（二重に数えない）。発生の順に送る
-- 48時間（`MAX_RETENTION_MINUTES`）を過ぎたものは送らずに捨てる。GA4 の Measurement Protocol が受け付ける過去の時刻（72時間）より短い
+- 48時間（`MAX_RETENTION_MINUTES`）を過ぎたものは送らずに捨てる。GA4 の Measurement Protocol が過去の時刻として受け付ける範囲（Google の文書では72時間。Q-020 で確かめる）に収まるようにした
 
 ### CSP・COEP
 
@@ -77,5 +77,5 @@ Issue #8 で、次の2点の依頼があった。
 ## 決めてもらうこと（Q-020）
 
 - GA4 の測定 ID。`gtag` で直接送るか、中継サーバー（Cloudflare Workers など）を立てて `relay` にするか
-- `/g/collect` の再送で時刻が直るかの検証（GA4 のリアルタイム・DebugView）
+- 本物の GA4 のプロパティで、計測がリアルタイムのレポートに出るか、`/g/collect` の再送で時刻が直るかの検証（GA4 のリアルタイム・DebugView。手元の確認では Google への送信を横取りしたので、まだ本物では確かめていない）
 - プライバシーポリシーの改定の法務の確認（Q-006・Q-019 とあわせて）
