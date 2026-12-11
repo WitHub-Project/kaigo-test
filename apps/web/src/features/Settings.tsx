@@ -15,6 +15,7 @@ import { t } from '../messages/ja';
 import { Banner, Button, Card, Chip, Field, Modal, Page, Select, TextArea } from '../ui/kit';
 import { facilityNoteId } from './FacilityNote';
 import { ModelCard } from './Models';
+import { AnalyticsSettingsCard } from './Analytics';
 import { settingsText as M } from '../messages/screens/settings';
 import { fmt } from '../messages/ja';
 
@@ -205,6 +206,8 @@ export function Settings() {
           </ul>
         </details>
       </Card>
+
+      <AnalyticsSettingsCard />
 
       <Card className="space-y-1 text-sm">
         <h2 className="text-lg font-bold">{M.t42 /* このアプリについて */}</h2>

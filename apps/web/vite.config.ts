@@ -1,16 +1,29 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { endpointOrigin, parseConfig } from './src/lib/analytics/hit.ts';
 
 const base = process.env.BASE_PATH ?? '/kaigo-test/';
 
 /** コンテンツの署名を確かめる公開鍵（pnpm content:build が作る。P2-14・ADR-0006） */
 const keyPath = resolve(import.meta.dirname, '../../content/build/content-public-key.json');
 const contentPublicKey = existsSync(keyPath) ? readFileSync(keyPath, 'utf8') : 'null';
+
+/**
+ * アクセス解析の設定（P19-02・ADR-0013）。GitHub の Actions の変数から渡す。測定 ID がなければ解析はしない
+ */
+const env = loadEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development', import.meta.dirname, 'VITE_');
+const analytics = parseConfig({
+  measurementId: env.VITE_ANALYTICS_ID,
+  mode: env.VITE_ANALYTICS_MODE,
+  endpoint: env.VITE_ANALYTICS_ENDPOINT,
+  siteUrl: env.VITE_ANALYTICS_SITE_URL || 'https://example.invalid/',
+});
 
 /**
  * 本番ビルドだけに CSP を <meta> で入れる（GitHub Pages はヘッダーを設定できない：ADR-0006）。
@@ -22,7 +35,8 @@ const CSP = [
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // 解析を使うときだけ、収集先のオリジンを1つ足す（送るのは Service Worker だが、念のため画面の側も合わせる）
+  analytics ? `connect-src 'self' ${endpointOrigin(analytics)}` : "connect-src 'self'",
   "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "manifest-src 'self'",

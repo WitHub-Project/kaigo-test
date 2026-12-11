@@ -44,6 +44,12 @@ jobs:
         run: pnpm build
         env:
           BASE_PATH: /kaigo-test/
+          # アクセス解析（P19-02・ADR-0013）。リポジトリの Settings → Secrets and variables → Actions → Variables で設定する。
+          # ANALYTICS_ID が空なら解析はしない（同意の確認も出さない）。API シークレットはここに置かない
+          VITE_ANALYTICS_ID: ${{ vars.ANALYTICS_ID }}
+          VITE_ANALYTICS_MODE: ${{ vars.ANALYTICS_MODE }}
+          VITE_ANALYTICS_ENDPOINT: ${{ vars.ANALYTICS_ENDPOINT }}
+          VITE_ANALYTICS_SITE_URL: https://withub-project.github.io/kaigo-test/
       - name: 依存の脆弱性（high 以上で止める）
         run: pnpm audit --prod --audit-level high
       - name: 検査（lint・型・単体テスト）

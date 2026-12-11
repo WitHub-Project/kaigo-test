@@ -53,7 +53,7 @@ export function Home() {
         <Link to="/help" className="underline">
           {M.t12 /* 使い方とよくある質問 */}</Link>
       </p>
-      {/* ①このサイトについて ②プライバシーポリシー ③サイト利用規約 ④お問い合わせ（P18-03） */}
+      {/* このサイトについて・プライバシーポリシー・サイト利用規約・お問い合わせ（P18-03。番号なし：P19-01） */}
       <SiteInfoLinks />
 
       {backupDue && (

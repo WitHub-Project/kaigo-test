@@ -4,8 +4,17 @@ import { expect, type Page } from '@playwright/test';
 export const TEST_ADMIN = { name: 'テスト管理者', pin: '284619' };
 export const TEST_PATIENT = '花子';
 
-/** 初回の準備（管理者の登録）から、患者を1人登録してホームに戻るまで */
-export async function setupWithPatient(page: Page): Promise<void> {
+/**
+ * 初回の準備（管理者の登録）から、患者を1人登録してホームに戻るまで。
+ * アクセス解析の設定があるビルドでも画面がふさがらないよう、同意の確認は「同意しない」を選んだ状態で始める
+ * （確認そのものを試すときは keepAnalyticsPrompt。P19-02）
+ */
+export async function setupWithPatient(page: Page, opts: { keepAnalyticsPrompt?: boolean } = {}): Promise<void> {
+  if (!opts.keepAnalyticsPrompt) {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('yorisoi:analytics-consent')) localStorage.setItem('yorisoi:analytics-consent', 'denied');
+    });
+  }
   await page.goto('./');
   const tryAnyway = page.getByRole('button', { name: /このまま試す/ });
   const setupTitle = page.getByRole('heading', { name: '管理者の登録' });

@@ -10,6 +10,7 @@ import { History, SessionDetail } from '../features/History';
 import { Home } from '../features/Home';
 import { Navi, NaviArticle } from '../features/Navi';
 import { SiteInfo } from '../features/SiteInfo';
+import { AnalyticsConsentBanner, usePageViewTracking } from '../features/Analytics';
 import { Lock } from '../features/Lock';
 import { Patients } from '../features/Patients';
 import { Print } from '../features/Print';
@@ -177,6 +178,12 @@ function TopBar() {
   );
 }
 
+/** 画面を開いたことの計測（同意したときだけ。P19-02）。ルーターの中に置く */
+function AnalyticsTracker() {
+  usePageViewTracking();
+  return null;
+}
+
 function Shell() {
   const { user, settings } = useApp();
   useAutoLock();
@@ -218,6 +225,8 @@ function Shell() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <BottomNav />
+      <AnalyticsTracker />
+      <AnalyticsConsentBanner />
     </HashRouter>
   );
 }

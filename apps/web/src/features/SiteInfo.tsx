@@ -4,7 +4,7 @@ import { siteInfoText as M, type InfoPage } from '../messages/screens/siteInfo';
 
 const pages: readonly InfoPage[] = M.pages;
 
-/** ホームの「使い方とよくある質問」の下に出す①〜④のリンク（P18-03） */
+/** ホームの「使い方とよくある質問」の下に出すリンク（P18-03。Issue #8 で番号の①〜④を外した：P19-01） */
 export function SiteInfoLinks() {
   return (
     <nav aria-label={M.linksLabel}>
@@ -12,7 +12,6 @@ export function SiteInfoLinks() {
         {pages.map((p) => (
           <li key={p.path}>
             <Link to={p.path} className="underline">
-              {p.mark}
               {p.title}
             </Link>
           </li>
