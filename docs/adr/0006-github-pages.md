@@ -6,7 +6,7 @@
 ## 決定
 
 - `main` への push ごとに GitHub Actions でビルドし、GitHub Pages（`/kaigo-test/`）に出す
-- 課金とサーバーは今回作らない。患者は3名まで
+- 課金とサーバーは今回作らない。患者は3名まで（2026-12-11 に ADR-0012 で30名まで無料に改めた）
 - AIモデルはビルド時に Hugging Face から revision を固定して取得し、SHA-256 を照合して Pages の成果物に同梱する。git には入れない
 - モデルの保存先は OPFS ではなく Cache Storage にする
 - CSP は `<meta>` で指定し、COOP/COEP は自前の Service Worker がナビゲーションの応答に付ける

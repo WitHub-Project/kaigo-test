@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { store } from '../app/services';
 import { useApp } from '../app/state';
-import { FREE_PATIENT_LIMIT } from '../db/store';
+import { PATIENT_LIMIT } from '../db/store';
 import { backupInfo, download, exportBackup, importBackup, PASSPHRASE_MIN, passphraseLength, samePassphrase } from '../lib/backup';
 import { fmtDateTime } from '../lib/hooks';
 import { can } from '../lib/permissions';
@@ -53,9 +53,9 @@ export function Backup() {
     setMsg({ tone: 'info', text: M.t07 /* 読み込んでいます… */ });
     try {
       const counts = await importBackup(store, filePass, file);
-      // 無料プランの「有効」の上限を超えた分は「閲覧のみ」にする
+      // 「有効」の上限（30名）を超えた分は「閲覧のみ」にする
       const active = (await store.patients.all()).filter((p) => p.status === 'active').sort((a, b) => b.lastSeenAt - a.lastSeenAt);
-      for (const p of active.slice(FREE_PATIENT_LIMIT)) await store.patients.put({ ...p, status: 'readonly' });
+      for (const p of active.slice(PATIENT_LIMIT)) await store.patients.put({ ...p, status: 'readonly' });
       await store.audit.append(user!.id, 'import', undefined, JSON.stringify(counts));
       setFile(null);
       setFilePass('');

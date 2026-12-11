@@ -22,8 +22,8 @@ import type {
 import { Vault, type VaultOptions } from './vault';
 
 export const DAY = 24 * 60 * 60 * 1000;
-/** 無料プランで「有効」にできる患者の数（課金は今回作らない：ADR-0006） */
-export const FREE_PATIENT_LIMIT = 3;
+/** 「有効」にできる患者の数。課金はせず、30名まで無料（Issue #7・ADR-0012） */
+export const PATIENT_LIMIT = 30;
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'device',
@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export class PatientLimitError extends Error {
   constructor() {
-    super(`「有効」にできる患者は${FREE_PATIENT_LIMIT}名までです。ほかの方を「閲覧のみ」か「アーカイブ」にしてください`);
+    super(`「有効」にできる患者は${PATIENT_LIMIT}名までです。ほかの方を「閲覧のみ」か「アーカイブ」にしてください`);
     this.name = 'PatientLimitError';
   }
 }
@@ -111,7 +111,7 @@ export class DataStore {
   async savePatient(p: Patient): Promise<void> {
     if (p.status === 'active') {
       const prev = await this.patients.get(p.id);
-      if (prev?.status !== 'active' && (await this.activePatientCount()) >= FREE_PATIENT_LIMIT) {
+      if (prev?.status !== 'active' && (await this.activePatientCount()) >= PATIENT_LIMIT) {
         throw new PatientLimitError();
       }
     }

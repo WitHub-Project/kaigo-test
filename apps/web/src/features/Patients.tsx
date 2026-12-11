@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { newId, store } from '../app/services';
 import { useApp } from '../app/state';
-import { FREE_PATIENT_LIMIT, PatientLimitError } from '../db/store';
+import { PATIENT_LIMIT, PatientLimitError } from '../db/store';
 import type { Patient, PatientStatus } from '../db/types';
 import { fmtDateTime, useLoad } from '../lib/hooks';
 import { can, visiblePatients } from '../lib/permissions';
@@ -51,7 +51,7 @@ export function Patients() {
     >
       <Card>
         <p className="text-sm">
-          {M.t10 /* 登録数（有効） */}<strong className="text-lg">{active}</strong>／{FREE_PATIENT_LIMIT}{M.t11 /* 名 */}<span className="ml-2 text-xs text-ink/75 dark:text-white/75">{M.t12 /* （無料プラン。「閲覧のみ」「アーカイブ」は数えま… */}</span>
+          {M.t10 /* 登録数（有効） */}<strong className="text-lg">{active}</strong>／{PATIENT_LIMIT}{M.t11 /* 名 */}<span className="ml-2 text-xs text-ink/75 dark:text-white/75">{M.t12 /* （無料。「閲覧のみ」「アーカイブ」は数えません） */}</span>
         </p>
       </Card>
       {recent.length > 0 && (
@@ -91,7 +91,7 @@ function AddPatient({ open, onClose, onSaved, activeCount }: { open: boolean; on
       defaultInputMethod: 'direct',
       flags: [],
       consent: { obtained: consent, scope: M.t16 /* 声かけの候補の表示と、対話の記録 */, by: consentBy, at: consent ? now : undefined },
-      status: activeCount < FREE_PATIENT_LIMIT ? 'active' : 'readonly',
+      status: activeCount < PATIENT_LIMIT ? 'active' : 'readonly',
       lastSeenAt: 0,
       createdAt: now,
     };
@@ -116,7 +116,7 @@ function AddPatient({ open, onClose, onSaved, activeCount }: { open: boolean; on
         <Field label={M.t20 /* 施設の管理番号（任意） */} value={facilityRef} onChange={(e) => setFacilityRef(e.target.value)} />
         <Toggle label={M.t21 /* 本人（難しい場合は家族・代理人）の同意を得ました */} checked={consent} onChange={setConsent} />
         {consent && <Field label={M.t22 /* 同意した方 */} value={consentBy} onChange={(e) => setConsentBy(e.target.value)} />}
-        {activeCount >= FREE_PATIENT_LIMIT && <Banner tone="warn">{M.t23 /* 「有効」は */}{FREE_PATIENT_LIMIT}{M.t24 /* 名までのため、「閲覧のみ」で登録します。 */}</Banner>}
+        {activeCount >= PATIENT_LIMIT && <Banner tone="warn">{M.t23 /* 「有効」は */}{PATIENT_LIMIT}{M.t24 /* 名までのため、「閲覧のみ」で登録します。 */}</Banner>}
         {error && <Banner tone="alert">{error}</Banner>}
         <Button type="submit" variant="primary" className="w-full" disabled={!callName.trim() || !consent}>
           {M.t25 /* 登録する */}</Button>

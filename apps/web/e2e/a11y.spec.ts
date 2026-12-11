@@ -39,6 +39,11 @@ for (const dark of [false, true]) {
       ['/cases', 'ケース集'],
       ['/navi', 'お役立ちナビ'],
       ['/navi/basics', 'お役立ちナビの記事'],
+      ['/navi/facility', '介護施設ナビ'],
+      ['/about', 'このサイトについて'],
+      ['/privacy', 'プライバシーポリシー'],
+      ['/terms', 'サイト利用規約'],
+      ['/contact', 'お問い合わせ'],
       ['/history', '履歴'],
       ['/settings', '設定'],
     ] as const) {

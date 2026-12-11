@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { YorisoiDB, PlaintextWriteError } from './schema';
-import { DataStore, FREE_PATIENT_LIMIT, PatientLimitError } from './store';
+import { DataStore, PATIENT_LIMIT, PatientLimitError } from './store';
 import { LockedError } from './sealed-store';
 import { VaultError } from './vault';
 import type { Patient, UtteranceRec } from './types';
@@ -87,14 +87,14 @@ describe('暗号化した保存', () => {
 });
 
 describe('患者と記録', () => {
-  it('「有効」の患者は3名まで', async () => {
+  it('「有効」の患者は上限（30名）まで', async () => {
     const s = await fresh();
-    for (let i = 0; i < FREE_PATIENT_LIMIT; i++) await s.savePatient(patient(`p${i}`));
-    await expect(s.savePatient(patient('p9'))).rejects.toBeInstanceOf(PatientLimitError);
-    await s.savePatient(patient('p9', 'readonly'));
+    for (let i = 0; i < PATIENT_LIMIT; i++) await s.savePatient(patient(`p${i}`));
+    await expect(s.savePatient(patient('extra'))).rejects.toBeInstanceOf(PatientLimitError);
+    await s.savePatient(patient('extra', 'readonly'));
     await s.savePatient({ ...patient('p0'), status: 'archived' });
-    await s.savePatient(patient('p9'));
-    expect(await s.activePatientCount()).toBe(3);
+    await s.savePatient(patient('extra'));
+    expect(await s.activePatientCount()).toBe(PATIENT_LIMIT);
   });
 
   it('保存期間を過ぎた文字起こしを消す。削除できない記録は残す', async () => {

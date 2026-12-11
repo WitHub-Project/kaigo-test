@@ -9,6 +9,7 @@ import { Help } from '../features/Help';
 import { History, SessionDetail } from '../features/History';
 import { Home } from '../features/Home';
 import { Navi, NaviArticle } from '../features/Navi';
+import { SiteInfo } from '../features/SiteInfo';
 import { Lock } from '../features/Lock';
 import { Patients } from '../features/Patients';
 import { Print } from '../features/Print';
@@ -208,6 +209,11 @@ function Shell() {
         <Route path="/help" element={<Help />} />
         <Route path="/navi" element={<Navi />} />
         <Route path="/navi/:id" element={<NaviArticle />} />
+        {/* このサイトについて・プライバシーポリシー・サイト利用規約・お問い合わせ（P18-03） */}
+        <Route path="/about" element={<SiteInfo path="/about" />} />
+        <Route path="/privacy" element={<SiteInfo path="/privacy" />} />
+        <Route path="/terms" element={<SiteInfo path="/terms" />} />
+        <Route path="/contact" element={<SiteInfo path="/contact" />} />
         <Route path="/bench" element={<Bench />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

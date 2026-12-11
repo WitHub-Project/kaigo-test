@@ -10,6 +10,7 @@ import { Banner, Button, Card, NavTile } from '../ui/kit';
 import { FirstSteps } from './Help';
 import { InstallCard } from './InstallCard';
 import { ModelCard } from './Models';
+import { SiteInfoLinks } from './SiteInfo';
 import { homeText as M } from '../messages/screens/home';
 import { naviText } from '../messages/screens/navi';
 import { fmt } from '../messages/ja';
@@ -52,6 +53,8 @@ export function Home() {
         <Link to="/help" className="underline">
           {M.t12 /* 使い方とよくある質問 */}</Link>
       </p>
+      {/* ①このサイトについて ②プライバシーポリシー ③サイト利用規約 ④お問い合わせ（P18-03） */}
+      <SiteInfoLinks />
 
       {backupDue && (
         <Banner tone="warn">

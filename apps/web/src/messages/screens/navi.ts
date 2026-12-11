@@ -9,6 +9,18 @@ export interface NaviItem {
   sub: string;
   /** 記事の段落。空なら「工事中」 */
   body: readonly string[];
+  /** 広告（アフィリエイト）の枠なら true。記事の代わりに facility の枠を出す（P18-02） */
+  affiliate?: boolean;
+}
+
+/** 介護施設ナビに載せる外部の検索サービス（アフィリエイトのリンク）。決まったら facility.links に足す */
+export interface AffiliateLink {
+  /** リンクの文字（例：「〇〇で老健を探す」） */
+  label: string;
+  /** 提携先から渡された URL（https のみ。画像やスクリプトの広告タグは CSP で動かないので、文字のリンクにする） */
+  url: string;
+  /** 補足（任意） */
+  note?: string;
 }
 
 export const naviText = {
@@ -26,7 +38,23 @@ export const naviText = {
     { id: 'sleep', icon: '🌙', title: '夕方・夜の落ち着かなさ', sub: '眠りと生活リズムの整え方', body: [] },
     { id: 'home', icon: '🏠', title: '住まいと安全の工夫', sub: '転倒・外出への備え', body: [] },
     { id: 'insurance', icon: '📄', title: '介護保険・制度の使い方', sub: '申請・サービス・費用の目安', body: [] },
+    // 介護施設ナビ（P18-02）：「相談できる窓口」の上に置く
+    { id: 'facility', icon: '🏥', title: '介護施設ナビ', sub: '老健などの介護施設を探す', body: [], affiliate: true },
     { id: 'consult', icon: '☎️', title: '相談できる窓口', sub: '地域包括支援センターなど', body: [] },
     { id: 'selfcare', icon: '🌿', title: '介護する人のこころとからだ', sub: '疲れをためないために', body: [] },
   ] satisfies NaviItem[],
+  /** 介護施設ナビ（P18-02）。老健施設の検索エンジンのアフィリエイトを貼る枠 */
+  facility: {
+    pr: '広告',
+    tileSuffix: '（広告）',
+    region: '介護施設ナビ（広告の枠）',
+    lead: '介護老人保健施設（老健）などの介護施設を、地域や条件から探せる外部の検索サービスをご紹介します。',
+    empty: 'ご紹介する検索サービスを準備中です。公開まで、しばらくお待ちください。',
+    notes: [
+      'この枠は広告です。リンク先は外部のサイトで、当サイトが紹介料を受け取ることがあります。',
+      'リンクを押しても、患者さんの情報（呼び名・記録など）は送られません。リンク先での情報の扱いは、リンク先の方針によります。',
+    ],
+    newTab: '（新しいタブで開きます）',
+    links: [] as readonly AffiliateLink[],
+  },
 } as const;
