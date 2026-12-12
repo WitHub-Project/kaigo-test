@@ -40,8 +40,9 @@ function InfoLinkItem({ link }: { link: InfoLink }) {
 
 function InfoTableView({ table }: { table: InfoTable }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
+    // 横に流さず折り返す（スマートフォンの幅でも横のスクロールを作らない）
+    <div>
+      <table className="w-full table-fixed border-collapse text-left text-sm [overflow-wrap:anywhere]">
         <thead>
           <tr>
             {table.head.map((h, i) => (
@@ -56,7 +57,7 @@ function InfoTableView({ table }: { table: InfoTable }) {
             <tr key={r} className="align-top">
               {row.map((cell, c) =>
                 c === 0 ? (
-                  <th key={c} scope="row" className="whitespace-nowrap border-b border-ink/10 px-2 py-1 font-bold dark:border-white/10">
+                  <th key={c} scope="row" className="border-b border-ink/10 px-2 py-1 font-bold dark:border-white/10">
                     {cell}
                   </th>
                 ) : (
