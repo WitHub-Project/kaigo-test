@@ -6,11 +6,11 @@ export const TEST_PATIENT = '花子';
 
 /**
  * 初回の準備（管理者の登録）から、患者を1人登録してホームに戻るまで。
- * アクセス解析の設定があるビルドでも画面がふさがらないよう、同意の確認は「同意しない」を選んだ状態で始める
- * （確認そのものを試すときは keepAnalyticsPrompt。P19-02）
+ * アクセス解析の設定があるビルドでも外へ送らないよう、設定の「アクセス解析」をオフにした状態で始める
+ * （初回の同意の確認はない。既定のオンのままを試すときは keepAnalyticsDefault。P19-02・P20-01）
  */
-export async function setupWithPatient(page: Page, opts: { keepAnalyticsPrompt?: boolean } = {}): Promise<void> {
-  if (!opts.keepAnalyticsPrompt) {
+export async function setupWithPatient(page: Page, opts: { keepAnalyticsDefault?: boolean } = {}): Promise<void> {
+  if (!opts.keepAnalyticsDefault) {
     await page.addInitScript(() => {
       if (!localStorage.getItem('yorisoi:analytics-consent')) localStorage.setItem('yorisoi:analytics-consent', 'denied');
     });

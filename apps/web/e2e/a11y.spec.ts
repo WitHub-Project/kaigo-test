@@ -42,6 +42,7 @@ for (const dark of [false, true]) {
       ['/navi/facility', '介護施設ナビ'],
       ['/about', 'このサイトについて'],
       ['/privacy', 'プライバシーポリシー'],
+      ['/external', '外部送信について'],
       ['/terms', 'サイト利用規約'],
       ['/contact', 'お問い合わせ'],
       ['/history', '履歴'],

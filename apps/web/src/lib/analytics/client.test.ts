@@ -27,7 +27,7 @@ async function load(id = 'G-TEST1234') {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-describe('アクセス解析の同意（P19-02）', () => {
+describe('アクセス解析の送信の可否（P19-02。初回の同意をやめた：P20-01）', () => {
   it('測定 ID がなければ設定は null で、何も送らない', async () => {
     const c = await load('');
     expect(c.analyticsConfig).toBeNull();
@@ -37,10 +37,26 @@ describe('アクセス解析の同意（P19-02）', () => {
     expect(posted).toEqual([]);
   });
 
-  it('同意する前は計測を作らない（キューにも入らない）', async () => {
+  it('何も選んでいなくても送る（初回の同意の確認はない）。ルートの型だけを渡す', async () => {
     const c = await load();
     expect(c.useAnalyticsConsent.getState().consent).toBeNull();
-    c.trackPageView('/patients/abc');
+    expect(c.isAnalyticsEnabled(null)).toBe(true);
+    c.trackPageView('/patients/abc', 1_000_000);
+    await flush();
+    expect(posted).toHaveLength(1);
+    const m = posted[0] as { type: string; event: Record<string, unknown> };
+    expect(m.type).toBe(MSG_HIT);
+    expect(m.event.route).toBe('/patients/:id');
+    expect(JSON.stringify(posted)).not.toContain('abc');
+    expect(localStorage.getItem('yorisoi:analytics-client')).not.toBeNull();
+  });
+
+  it('設定で止めた端末（denied）からは計測を作らない。次に開いたときも止めたまま', async () => {
+    localStorage.setItem('yorisoi:analytics-consent', 'denied');
+    const c = await load();
+    expect(c.useAnalyticsConsent.getState().consent).toBe('denied');
+    expect(c.isAnalyticsEnabled('denied')).toBe(false);
+    c.trackPageView('/help');
     await flush();
     expect(posted).toEqual([]);
     expect(localStorage.getItem('yorisoi:analytics-client')).toBeNull();

@@ -1,7 +1,8 @@
 /**
  * アクセス解析の画面の側（P19-02・ADR-0013）
  * - 設定（測定 ID など）はビルドのときの環境変数から読む。ないときは何もしない（同意の確認も出さない）
- * - 同意は端末ごと（localStorage）。同意する前は、計測を作らず、キューにも入れない
+ * - 初回の同意の確認は出さない（Issue #9・ADR-0014）。設定の「アクセス解析」で止めた端末（localStorage に denied）からは、
+ *   計測を作らず、キューにも入れない。止めていなければ送る（何も選んでいない null も送る）
  * - 送るのは Service Worker。画面は計測を渡すだけなので、表示を遅らせない
  */
 import { create } from 'zustand';
@@ -19,6 +20,11 @@ function defaultSiteUrl(): string {
 }
 
 export type Consent = 'granted' | 'denied' | null;
+
+/** 送ってよいか。設定で止めた（denied）ときだけ送らない（Issue #9 で初回の同意をやめた。ADR-0014） */
+export function isAnalyticsEnabled(consent: Consent): boolean {
+  return consent !== 'denied';
+}
 
 const CONSENT_KEY = 'yorisoi:analytics-consent';
 const CLIENT_KEY = 'yorisoi:analytics-client';
@@ -96,9 +102,9 @@ function postToServiceWorker(message: unknown): void {
 
 let lastRoute: string | null = null;
 
-/** 画面を開いたことを記録する。設定がない・同意していないときは何もしない */
+/** 画面を開いたことを記録する。設定がない・設定で止めたときは何もしない */
 export function trackPageView(pathname: string, now: number = Date.now()): void {
-  if (!analyticsConfig || useAnalyticsConsent.getState().consent !== 'granted') return;
+  if (!analyticsConfig || !isAnalyticsEnabled(useAnalyticsConsent.getState().consent)) return;
   const route = sanitizeRoute(pathname);
   if (route === lastRoute) return;
   lastRoute = route;

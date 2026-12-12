@@ -66,6 +66,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   '/privacy',
   '/terms',
   '/contact',
+  '/external',
   '/bench',
 ];
 

@@ -5,7 +5,7 @@
  * - 更新は裏で取得し、次に起動したときに切り替える（聞き取り中には切り替えない）
  * - GitHub Pages はヘッダーを設定できないため、同じオリジンの応答に COOP/COEP を付け、
  *   WASM のマルチスレッドに必要なクロスオリジン分離を得る（ADR-0006）
- * - アクセス解析（同意したときだけ）：画面から受け取った計測を送り、オフラインなら IndexedDB のキューにためて
+ * - アクセス解析（設定で止めていないときだけ。ADR-0014）：画面から受け取った計測を送り、オフラインなら IndexedDB のキューにためて
  *   通信が戻ったら送る（Background Sync。対応していないブラウザでは SW の起動のたび）。48時間を過ぎたら捨てる（ADR-0013）
  */
 import { precacheAndRoute, cleanupOutdatedCaches, addPlugins } from 'workbox-precaching';

@@ -29,7 +29,7 @@ test('お役立ちナビの「介護施設ナビ」は「相談できる窓口�
 test('「使い方とよくある質問」の下にサイトの情報のリンクがあり、それぞれ開ける（P18-03。番号なし：P19-01）', async ({ page }) => {
   await setupWithPatient(page);
   const links = page.getByRole('navigation', { name: 'このサイトの情報' }).getByRole('link');
-  await expect(links).toHaveText(['このサイトについて', 'プライバシーポリシー', 'サイト利用規約', 'お問い合わせ']);
+  await expect(links).toHaveText(['このサイトについて', 'プライバシーポリシー', 'サイト利用規約', 'お問い合わせ', '外部送信について']);
   // 「使い方とよくある質問」のすぐ下に並ぶ
   const helpBox = (await page.getByRole('link', { name: '使い方とよくある質問' }).boundingBox())!;
   const navBox = (await page.getByRole('navigation', { name: 'このサイトの情報' }).boundingBox())!;
@@ -37,9 +37,10 @@ test('「使い方とよくある質問」の下にサイトの情報のリン�
 
   for (const [name, heading] of [
     ['このサイトについて', 'デモ版について'],
-    ['プライバシーポリシー', '5. アクセス解析（Google アナリティクス）'],
+    ['プライバシーポリシー', '3. アクセス解析ツールと外部送信'],
     ['サイト利用規約', '第2条（本アプリの性質）'],
     ['お問い合わせ', 'お問い合わせの窓口'],
+    ['外部送信について', 'アクセス解析（Google アナリティクス）'],
   ] as const) {
     await page.getByRole('navigation', { name: 'このサイトの情報' }).first().getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
